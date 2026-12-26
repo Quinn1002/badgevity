@@ -96,6 +96,8 @@ export function SiteFooter() {
         <Link href="/album">Your Medals</Link>
         <Link href="/demo">Demo Case</Link>
         <Link href="/settings">Settings</Link>
+        <Link href="/privacy">Privacy</Link>
+        <Link href="/terms">Terms</Link>
         <span>Badgevity is an independent project, not affiliated with Hevy.</span>
       </div>
     </footer>

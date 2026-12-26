@@ -817,6 +817,63 @@ select.workout-select {
   animation: coin-gloss-enamel 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
+/* Sticker hero (SURGE, 2026-12-26): no metal glint on vinyl. A tap
+   peels the bottom-right corner up a few degrees around a pivot near
+   that corner and settles it back; the gloss element is repurposed as
+   a fold shade that deepens across the lifted corner at the peak. The
+   sticker class sits on both the button and the inner layer, so both
+   selector shapes match (same pattern as enamel). */
+.hero-coin-sticker .hero-coin-gloss {
+  inset: 0;
+  top: 0;
+  bottom: 0;
+  width: 100%;
+  background: linear-gradient(
+    315deg,
+    rgba(0, 0, 0, 0.38) 0%,
+    rgba(0, 0, 0, 0.1) 26%,
+    rgba(0, 0, 0, 0) 46%
+  );
+  transform: none;
+}
+
+.hero-coin-sticker.hero-coin-playing .hero-coin-face,
+.hero-coin-sticker .hero-coin-playing .hero-coin-face {
+  transform-origin: 88% 92%;
+  animation: sticker-peel 0.8s cubic-bezier(0.34, 1.3, 0.4, 1) both;
+}
+
+.hero-coin-sticker.hero-coin-playing .hero-coin-gloss,
+.hero-coin-sticker .hero-coin-playing .hero-coin-gloss {
+  animation: sticker-shade 0.8s ease both;
+}
+
+@keyframes sticker-peel {
+  0% {
+    transform: rotate(0deg) rotateX(0deg) translateY(0);
+  }
+  38% {
+    transform: rotate(-4deg) rotateX(9deg) translateY(-6px);
+  }
+  62% {
+    transform: rotate(-3.2deg) rotateX(7.4deg) translateY(-5px);
+  }
+  100% {
+    transform: rotate(0deg) rotateX(0deg) translateY(0);
+  }
+}
+
+@keyframes sticker-shade {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  38%,
+  62% {
+    opacity: 1;
+  }
+}
+
 /* Die-cut shaped hero (v2 shaped singles): the face is a silhouette, not
    a coin — no circular clip. The face itself carries the artwork's alpha
    as a mask (--badge-mask, set inline from the image src), so the gloss
@@ -918,7 +975,11 @@ select.workout-select {
   .hero-coin-enamel.hero-coin-playing .hero-coin-face,
   .hero-coin-enamel .hero-coin-playing .hero-coin-face,
   .hero-coin-enamel.hero-coin-playing .hero-coin-gloss,
-  .hero-coin-enamel .hero-coin-playing .hero-coin-gloss {
+  .hero-coin-enamel .hero-coin-playing .hero-coin-gloss,
+  .hero-coin-sticker.hero-coin-playing .hero-coin-face,
+  .hero-coin-sticker .hero-coin-playing .hero-coin-face,
+  .hero-coin-sticker.hero-coin-playing .hero-coin-gloss,
+  .hero-coin-sticker .hero-coin-playing .hero-coin-gloss {
     animation: none;
   }
 }
@@ -1167,4 +1228,38 @@ select.workout-select {
 
 .reveal-wrap.tile.reveal-play::before {
   border-radius: 20px;
+}
+
+/* --- Legal pages (privacy, terms): plain long-form copy ------------------ */
+.legal h2 {
+  font-family: var(--font-display), var(--font-ui), sans-serif;
+  font-weight: 800;
+  font-size: 21px;
+  line-height: 1.2;
+  margin: 34px 0 10px;
+}
+
+.legal p,
+.legal li {
+  font-size: 16px;
+  line-height: 1.6;
+  color: var(--weak-75);
+  max-width: 60ch;
+}
+
+.legal p {
+  margin: 10px 0;
+}
+
+.legal ul {
+  padding-left: 22px;
+  margin: 8px 0;
+}
+
+.legal li {
+  margin: 6px 0;
+}
+
+.legal a {
+  color: var(--accent);
 }

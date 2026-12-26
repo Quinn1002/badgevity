@@ -415,7 +415,7 @@ function SingleDetail({
   return (
     <div style={{ marginTop: 28 }}>
       <div className="detail-hero-img" style={{ display: "flex", justifyContent: "center" }}>
-        <HeroCoin src={image} alt={badge.name} earned={result.earned} size={208} material="enamel" shaped={isShapedSingle(badge.id)} />
+        <HeroCoin src={image} alt={badge.name} earned={result.earned} size={208} material={badge.id === "SURGE" ? "sticker" : "enamel"} shaped={isShapedSingle(badge.id)} />
       </div>
       <div className="detail-rise detail-rise-1" style={{ textAlign: "center", marginTop: 20 }}>
         <h1 className="font-display" style={{ fontSize: 32, fontWeight: 900, margin: 0 }}>

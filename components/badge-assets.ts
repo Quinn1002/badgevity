@@ -75,7 +75,7 @@ export function slugify(id: string): string {
  * batch replaces artwork under existing filenames. Server-side file reads
  * must strip the query first (see assetFilePath).
  */
-export const BADGE_ASSET_VERSION = "20261226-3";
+export const BADGE_ASSET_VERSION = "20261226-7";
 
 export function assetFilePath(src: string): string {
   return src.split("?")[0].replace(/^\//, "");
@@ -83,6 +83,33 @@ export function assetFilePath(src: string): string {
 
 export function ladderImage(familyId: string, tierValue: number): string {
   return `/badges/ladder/${familyId.toLowerCase()}-${tierValue}.png?v=${BADGE_ASSET_VERSION}`;
+}
+
+/**
+ * Total Volume is the object line (2026-12-26): die-cut objects on the
+ * same 1024x1484 canvas as the shields, but an object occupies far less
+ * of the canvas than a shield face does, so at equal layout size the
+ * objects read visibly smaller in the grid (field report 2026-12-26).
+ * Display surfaces compensate with this per-tier factor, derived from
+ * each PNG's measured alpha bbox against the shield ink footprint
+ * (0.96 of canvas width, 0.99 of canvas height):
+ * s = min(0.96 / inkW, 0.99 / inkH), ink measured on the shipped PNGs.
+ * The masters are never recomposed for this; it is presentation only,
+ * and only the transparent canvas overflows the layout box.
+ */
+export const OBJECT_LADDER_SCALE: Record<string, number> = {
+  "volume-1000": 1.59,
+  "volume-10000": 1.4,
+  "volume-50000": 1.26,
+  "volume-100000": 1.14,
+  "volume-500000": 1.05,
+  "volume-1000000": 1.31,
+};
+
+/** Display scale for a ladder face src; 1 for shields and singles. */
+export function ladderDisplayScale(src: string): number {
+  const file = assetFilePath(src).split("/").pop() ?? "";
+  return OBJECT_LADDER_SCALE[file.replace(/\.png$/, "")] ?? 1;
 }
 
 /**
@@ -119,6 +146,10 @@ export const SHAPED_SINGLE_SLUGS = new Set([
   "leap-day",
   "comeback",
   "variety",
+  // v8 (2026-12-26): photo-finish is the camera alone on transparency,
+  // and surge is a die-cut vinyl sticker.
+  "photo-finish",
+  "surge",
 ]);
 
 /** Accepts an engine badge id (FIRST_PR) or a slug (first-pr). */

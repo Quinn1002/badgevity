@@ -263,6 +263,39 @@ function judgeSingles(
       }
     : NOT_EARNED;
 
+  // SURGE: 3 or more PRs landed inside one workout. Walk the PR stream
+  // in order; the workout whose running count first reaches 3 is the
+  // trigger, and the evidence reports that workout's full PR count.
+  {
+    const counts = new Map<string, number>();
+    let triggerId: string | undefined;
+    let triggerDate: string | undefined;
+    for (const e of prEvents) {
+      const n = (counts.get(e.workoutId) ?? 0) + 1;
+      counts.set(e.workoutId, n);
+      if (n >= 3) {
+        triggerId = e.workoutId;
+        triggerDate = e.date;
+        break;
+      }
+    }
+    const w = triggerId ? sorted.find((x) => x.id === triggerId) : undefined;
+    const total = triggerId
+      ? prEvents.filter((e) => e.workoutId === triggerId).length
+      : 0;
+    out.SURGE =
+      w && triggerDate
+        ? {
+            earned: true,
+            earnedAt: triggerDate,
+            evidence: evidenceFor(
+              w,
+              `${total} PRs in one workout, '${w.title}', ${formatDay(w.start_time)}`,
+            ),
+          }
+        : NOT_EARNED;
+  }
+
   const early = first((w) => new Date(w.start_time).getUTCHours() < 7);
   out.EARLY_BIRD = early
     ? {

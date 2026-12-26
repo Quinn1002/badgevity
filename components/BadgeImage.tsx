@@ -1,4 +1,4 @@
-import { isLadderImage, SHIELD_ASPECT } from "./badge-assets";
+import { isLadderImage, ladderDisplayScale, SHIELD_ASPECT } from "./badge-assets";
 
 /**
  * A real badge face (shield for ladders, enamel for singles).
@@ -14,15 +14,25 @@ export function BadgeImage({
   alt,
   earned = true,
   size = 120,
+  boost = true,
 }: {
   src: string;
   alt: string;
   earned?: boolean;
   size?: number;
+  /**
+   * Object-line display compensation (see OBJECT_LADDER_SCALE): scales
+   * the rendered face about its center so a low-occupancy object reads
+   * at shield weight. Only the transparent canvas can overflow the
+   * layout box, never the ink. Surfaces that enlarge the layout box
+   * themselves (the detail hero) pass boost={false}.
+   */
+  boost?: boolean;
 }) {
   const shield = isLadderImage(src);
   const height = shield ? Math.round(size / SHIELD_ASPECT) : size;
   const cls = shield ? "badge-img badge-shield" : "badge-img";
+  const scale = boost ? ladderDisplayScale(src) : 1;
   return (
     // Plain <img>: artwork files land in public/badges from a parallel line.
     // eslint-disable-next-line @next/next/no-img-element
@@ -32,7 +42,11 @@ export function BadgeImage({
       width={size}
       height={height}
       className={earned ? cls : `${cls} badge-unearned`}
-      style={{ width: size, height }}
+      style={
+        scale !== 1
+          ? { width: size, height, transform: `scale(${scale})` }
+          : { width: size, height }
+      }
     />
   );
 }

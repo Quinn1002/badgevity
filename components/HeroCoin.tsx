@@ -2,6 +2,7 @@
 
 import { useRef, type CSSProperties } from "react";
 import { BadgeImage } from "./BadgeImage";
+import { ladderDisplayScale } from "./badge-assets";
 
 /**
  * The detail-page hero medal, tappable (directive 2026-12-25): a press
@@ -22,6 +23,12 @@ import { BadgeImage } from "./BadgeImage";
  * kills the keyframes; the JS check skips the class work entirely).
  * Only transform / opacity animate; the gloss is a masked band moved by
  * transform, visible only while the flourish runs.
+ *
+ * Material follows the artwork (directive 2026-12-25): metal tilts with
+ * a glint, enamel softens the tilt and widens the glaze, and the
+ * sticker material (SURGE, 2026-12-26) gets no glint at all — a tap
+ * peels its bottom-right corner up a few degrees and settles it back,
+ * with a fold shade across the lifted corner instead of a gloss band.
  */
 export function HeroCoin({
   src,
@@ -35,7 +42,7 @@ export function HeroCoin({
   alt: string;
   earned?: boolean;
   size?: number;
-  material?: "metal" | "enamel";
+  material?: "metal" | "enamel" | "sticker";
   /** Die-cut silhouette face (v2 shaped singles): no circular clip; the
    *  gloss layer is masked by the artwork's own alpha via --badge-mask. */
   shaped?: boolean;
@@ -74,8 +81,10 @@ export function HeroCoin({
     <button
       ref={btnRef}
       type="button"
-      className={`hero-coin${material === "enamel" ? " hero-coin-enamel" : ""}${shaped ? " hero-coin-shaped" : ""}`}
-      aria-label={`${alt}, tap to replay the shine`}
+      className={`hero-coin${material === "enamel" ? " hero-coin-enamel" : ""}${material === "sticker" ? " hero-coin-sticker" : ""}${shaped ? " hero-coin-shaped" : ""}`}
+      aria-label={
+        material === "sticker" ? `${alt}, tap to lift the corner` : `${alt}, tap to replay the shine`
+      }
       onPointerDown={(e) => {
         downAt.current = { x: e.clientX, y: e.clientY };
         cancelled.current = false;
@@ -111,7 +120,9 @@ export function HeroCoin({
         className={
           material === "enamel"
             ? "hero-coin-inner hero-coin-enamel"
-            : "hero-coin-inner"
+            : material === "sticker"
+              ? "hero-coin-inner hero-coin-sticker"
+              : "hero-coin-inner"
         }
       >
         <span
@@ -122,7 +133,13 @@ export function HeroCoin({
               : undefined
           }
         >
-          <BadgeImage src={src} alt={alt} earned={earned} size={size} />
+          <BadgeImage
+            src={src}
+            alt={alt}
+            earned={earned}
+            size={Math.round(size * ladderDisplayScale(src))}
+            boost={false}
+          />
           <span className="hero-coin-gloss" aria-hidden="true" />
         </span>
       </span>

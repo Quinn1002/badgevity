@@ -11,6 +11,10 @@
  *   `recurringWindows` / `windows` on SingleBadge), not by one fixed year.
  * - Date handling follows the engine-wide UTC day cut (metrics.ts);
  *   aligning to the user's local timezone is still pending before launch.
+ * - Added 2026-12-26 (owner-approved texture trials entering the
+ *   catalogue): SURGE (sticker material) and WINTER_SOLSTICE
+ *   (embroidery material, judged on the same recurring-window basis as
+ *   the other solstice badge).
  */
 
 export type MetricKey =
@@ -95,10 +99,6 @@ export const LADDER_FAMILIES: LadderFamily[] = [
     [10, 50, 100, 250, 500, 1000], (v) => `${v}`),
   ladder("STREAK", "Week Streak", "weeks", "streakWeeks",
     [1, 4, 12, 26, 52], (v) => `${v} WK`),
-  ladder("VOLUME", "Total Volume", "kg", "volumeKg",
-    [1_000, 10_000, 50_000, 100_000, 500_000, 1_000_000],
-    (v) => `${v / 1000}T`,
-    ["a car", "a truck", "a whale", "a plane", "a ship", "a cruise liner"]),
   ladder("HOURS", "Total Hours", "hours", "hours",
     [10, 50, 100, 250, 500], (v) => `${v}H`),
   ladder("SETS", "Total Sets", "sets", "sets",
@@ -121,6 +121,18 @@ export const LADDER_FAMILIES: LadderFamily[] = [
   // (cardio / other / full_body excluded).
   ladder("COVERAGE", "Muscle Coverage", "groups", "muscleGroups",
     [3, 5, 8], (v) => `${v}`),
+  // Total Volume closes the list (directive 2026-12-26): it is the object
+  // line, die-cut objects instead of shields, so the shield families read
+  // as one set first and the special line is the finale.
+  ladder("VOLUME", "Total Volume", "kg", "volumeKg",
+    [1_000, 10_000, 50_000, 100_000, 500_000, 1_000_000],
+    (v) => `${v / 1000}T`,
+    ["an Atlantic walrus, 900 kg",
+      "the largest African bush elephant on record, 10,400 kg",
+      "an M1 Abrams tank, 54,000 kg",
+      "a blue whale, 100,000 kg",
+      "an Airbus A380 at maximum take-off weight, 575,000 kg",
+      "Shanghai Tower's tuned mass damper, 1,000,000 kg"]),
 ];
 
 export const SINGLE_BADGES: SingleBadge[] = [
@@ -135,6 +147,7 @@ export const SINGLE_BADGES: SingleBadge[] = [
   { kind: "single", id: "VARIETY", name: "Variety", condition: "10 or more different exercises in one workout.", judgeable: true },
   { kind: "single", id: "PHOTO_FINISH", name: "Photo Finish", condition: "Add a photo to a workout for the first time.", judgeable: true },
   { kind: "single", id: "NEW_YEAR_LIFT", name: "New Year Lift", condition: "Train on January 1st (any year).", judgeable: true },
+  { kind: "single", id: "SURGE", name: "Surge", condition: "Set 3 or more personal records in a single workout.", judgeable: true },
 ];
 
 export const LIMITED_BADGES: SingleBadge[] = [
@@ -162,6 +175,11 @@ export const LIMITED_BADGES: SingleBadge[] = [
     kind: "limited", id: "SUMMER_SOLSTICE", name: "Summer Solstice",
     condition: "Train on the summer solstice (Jun 20–21, any year).",
     judgeable: true, recurringWindows: [{ start: "06-20", end: "06-21" }],
+  },
+  {
+    kind: "limited", id: "WINTER_SOLSTICE", name: "Winter Solstice",
+    condition: "Train during the winter solstice (Dec 21–23, any year).",
+    judgeable: true, recurringWindows: [{ start: "12-21", end: "12-23" }],
   },
   {
     kind: "limited", id: "LEAP_DAY", name: "Leap Day",
