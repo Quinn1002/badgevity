@@ -1,0 +1,1170 @@
+:root {
+  --bg: #0b0c0f;
+  --surface: #15161a;
+  --surface-2: #1c1e24;
+  --text: #f5f5f4;
+  /* Weak text uses an opacity staircase over --text (research prescription
+     2026-12-25): same hue family as the headings, steadier small-size
+     contrast than a fixed grey. --muted is kept for inline label styles. */
+  --muted: #9ba0a6;
+  --weak-75: rgba(245, 245, 244, 0.75);
+  --weak-60: rgba(245, 245, 244, 0.6);
+  --weak-45: rgba(245, 245, 244, 0.45);
+  --accent: #0088fc;
+  /* Q14: functional blue for filled buttons only. White on #0088FC is
+     about 3.5:1, under WCAG AA; white on #006fd6 is about 4.95:1. The
+     brand blue above stays locked for text, borders, progress and the
+     medal system, it just no longer carries white button text. */
+  --accent-btn: #006fd6;
+  --border: #26282f;
+  --danger: #ff8a8a;
+}
+
+html {
+  height: 100%;
+  color-scheme: dark;
+}
+
+html,
+body {
+  max-width: 100vw;
+  overflow-x: hidden;
+}
+
+body {
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+  color: var(--text);
+  background: var(--bg);
+  font-family: var(--font-ui), system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+* {
+  box-sizing: border-box;
+  padding: 0;
+  margin: 0;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+img {
+  max-width: 100%;
+}
+
+.font-display {
+  font-family: var(--font-display), var(--font-ui), system-ui, sans-serif;
+}
+
+.wrap {
+  width: 100%;
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 0 20px;
+}
+
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 18px 0;
+}
+
+.wordmark {
+  font-family: var(--font-display), var(--font-ui), sans-serif;
+  font-weight: 900;
+  font-size: 22px;
+  letter-spacing: -0.02em;
+  color: var(--text);
+}
+
+.btn {
+  display: inline-block;
+  background: var(--accent-btn);
+  color: #fff;
+  padding: 13px 26px;
+  border-radius: 999px;
+  font-weight: 600;
+  font-size: 15px;
+  border: none;
+  cursor: pointer;
+  font-family: inherit;
+  text-align: center;
+}
+
+.btn-small {
+  padding: 9px 18px;
+  font-size: 14px;
+  /* Q15: 44px minimum touch target */
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+}
+
+.btn-ghost {
+  display: inline-block;
+  background: var(--surface);
+  color: var(--text);
+  padding: 12px 24px;
+  border-radius: 999px;
+  font-weight: 600;
+  font-size: 15px;
+  border: 1px solid var(--border);
+  cursor: pointer;
+  font-family: inherit;
+  text-align: center;
+}
+
+.btn-danger {
+  display: inline-block;
+  background: transparent;
+  color: var(--danger);
+  padding: 12px 24px;
+  border-radius: 999px;
+  font-weight: 600;
+  font-size: 15px;
+  border: 1px solid var(--border);
+  cursor: pointer;
+  font-family: inherit;
+}
+
+.btn:disabled,
+.btn-ghost:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.hero-title {
+  font-family: var(--font-display), var(--font-ui), sans-serif;
+  font-weight: 900;
+  font-size: clamp(38px, 9vw, 56px);
+  line-height: 1.04;
+  letter-spacing: -0.02em;
+  margin: 0;
+}
+
+.section-title {
+  font-family: var(--font-display), var(--font-ui), sans-serif;
+  font-weight: 800;
+  font-size: clamp(28px, 7vw, 38px);
+  line-height: 1.12;
+  letter-spacing: -0.015em;
+  margin: 0 0 14px;
+}
+
+.lede {
+  font-size: 17px;
+  line-height: 1.6;
+  color: var(--weak-75);
+  max-width: 60ch;
+}
+
+.body-text {
+  font-size: 16px;
+  line-height: 1.6;
+  color: var(--weak-75);
+  max-width: 60ch;
+}
+
+/* Centred body copy (badge detail): keep the 60ch measure centred too. */
+.body-text.centered {
+  margin-inline: auto;
+}
+
+.small {
+  font-size: 14px;
+  color: var(--weak-60);
+  line-height: 1.55;
+}
+
+.screen {
+  padding: 56px 0 8px;
+}
+
+.badge-row {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  margin: 28px 0 8px;
+}
+
+.badge-img {
+  display: block;
+  object-fit: contain;
+}
+
+/* Ladder shields (v3): tall die-cut artwork on a 1024x1484 canvas. The
+   aspect keeps wide-screen shelf overrides (which set height with
+   !important for square coins) from squashing the shield. */
+.badge-shield {
+  aspect-ratio: 1024 / 1484;
+}
+
+.wrap-wide .shelf-grid .badge-img.badge-shield {
+  height: auto !important;
+}
+
+.badge-unearned {
+  filter: grayscale(1) brightness(0.55);
+}
+
+.progress {
+  height: 8px;
+  border-radius: 4px;
+  background: var(--surface-2);
+  overflow: hidden;
+}
+
+.progress > div {
+  height: 100%;
+  background: var(--accent);
+}
+
+.shelf-title {
+  font-family: var(--font-display), var(--font-ui), sans-serif;
+  font-size: 20px;
+  font-weight: 800;
+  margin: 0 0 14px;
+}
+
+.shelf-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+  gap: 22px 18px;
+}
+
+/* Each cell is a centred column: the round face sits on the cell's
+   centre axis and the caption centres under it (directive 2026-12-25:
+   the left-hung caption next to a centred coin read as unbalanced). */
+.shelf-grid > a {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+/* Grid captions, scheme A (2026-12-25): name on its own line, value on
+   the line below — hierarchy by line, weight and colour, no separator
+   dot doing structural work. */
+.shelf-caption {
+  margin-top: 8px;
+  text-align: center;
+}
+
+.shelf-name {
+  display: block;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
+  line-height: 1.4;
+}
+
+.shelf-value {
+  display: block;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--weak-60);
+  line-height: 1.45;
+  margin-top: 2px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Tabular digits for any meta line that carries a value. */
+.tnum {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Wide layout for the collection pages (/album, /demo) — .wrap-wide.
+   Reading pages (landing, badge detail, settings) keep the 640px
+   measure; the collection is a grid, so it gets its own wider shell.
+   TopBar, page header and footer live inside the same <main>, so they
+   follow this max-width automatically.
+   Breakpoints:
+   - <768px: identical to .wrap (max-width 640px, 20px gutters);
+     shelves flow auto-fill minmax(120px,1fr) — two columns on phones.
+   - >=768px: max-width 780px, 28px gutters; shelves fixed 3 columns,
+     gap 30px/26px; shelf faces grow 110px -> 128px.
+   - >=1024px: max-width 1080px, 36px gutters; shelves 4 columns
+     (Seasonal, the short shelf, stays 3), gap 36px/32px; faces 144px.
+   - >=1440px: max-width capped at 1200px so the grid stops stretching;
+     same column counts, gap 42px/38px; faces 152px.
+   Face sizes are !important overrides of BadgeImage's inline
+   width/height, scoped to shelf grids inside .wrap-wide only. */
+@media (min-width: 768px) {
+  .wrap-wide {
+    max-width: 780px;
+    padding: 0 28px;
+  }
+  .wrap-wide .shelf-grid {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 30px 26px;
+  }
+  .wrap-wide .shelf-grid .badge-img {
+    width: 128px !important;
+    height: 128px !important;
+  }
+}
+
+@media (min-width: 1024px) {
+  .wrap-wide {
+    max-width: 1080px;
+    padding: 0 36px;
+  }
+  .wrap-wide .shelf-grid {
+    grid-template-columns: repeat(4, 1fr);
+    gap: 36px 32px;
+  }
+  .wrap-wide .shelf-grid-seasonal {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .wrap-wide .shelf-grid .badge-img {
+    width: 144px !important;
+    height: 144px !important;
+  }
+}
+
+@media (min-width: 1440px) {
+  .wrap-wide {
+    max-width: 1200px;
+  }
+  .wrap-wide .shelf-grid {
+    gap: 42px 38px;
+  }
+  .wrap-wide .shelf-grid .badge-img {
+    width: 152px !important;
+    height: 152px !important;
+  }
+}
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 20px;
+}
+
+.footer {
+  margin-top: 64px;
+  padding: 28px 0 40px;
+  border-top: 1px solid var(--border);
+}
+
+.footer-links {
+  display: flex;
+  gap: 20px;
+  flex-wrap: wrap;
+  font-size: 14px;
+  color: var(--weak-60);
+}
+
+select.workout-select {
+  width: 100%;
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 12px 14px;
+  font-size: 16px;
+  font-family: inherit;
+}
+
+/* --- Newly-cast reveal (research line B §4) -------------------------------
+   The server marks freshly earned faces with .reveal-pending (grey, like an
+   uncast blank); RevealAnimator swaps in .reveal-play one at a time,
+   plus a material class: metal ladder coins get pop + ring + gloss,
+   enamel singles get slower colour + a wide glaze sweep only.
+   Only transform / opacity / filter animate. No ambient loops. */
+.reveal-wrap {
+  position: relative;
+  display: inline-block;
+  border-radius: 50%;
+  line-height: 0;
+}
+
+.reveal-pending img {
+  filter: grayscale(1) brightness(0.55);
+}
+
+.reveal-fx {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+/* Metal (ladder coins): pop overshoot + ring burst + gloss sweep. */
+.reveal-play.reveal-metal {
+  animation: reveal-pop 0.55s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+.reveal-play.reveal-metal img {
+  animation: reveal-color 1s ease-out both;
+}
+
+/* Enamel (single / limited / AI): colour only, slower — no pop, no ring. */
+.reveal-play.reveal-enamel img {
+  animation: reveal-color 1.5s ease-out both;
+}
+
+/* Fallback for a reveal with no material class: colour only. */
+.reveal-play:not(.reveal-metal):not(.reveal-enamel) img {
+  animation: reveal-color 1s ease-out both;
+}
+
+.reveal-play.reveal-metal::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 2px solid rgba(244, 241, 234, 0.75);
+  pointer-events: none;
+  animation: reveal-ring 0.7s ease-out both;
+}
+
+.reveal-play.reveal-metal .reveal-fx::before {
+  content: "";
+  position: absolute;
+  top: -25%;
+  bottom: -25%;
+  left: 0;
+  width: 45%;
+  background: rgba(255, 255, 255, 0.2);
+  filter: blur(10px);
+  transform: rotate(18deg) translateX(-280%);
+  animation: reveal-gloss 0.6s ease-out 0.25s both;
+}
+
+/* Enamel gloss: wider, slower, softer — a glaze sweep, not a metal flash. */
+.reveal-play.reveal-enamel .reveal-fx::before {
+  content: "";
+  position: absolute;
+  top: -25%;
+  bottom: -25%;
+  left: 0;
+  width: 75%;
+  background: rgba(255, 255, 255, 0.12);
+  filter: blur(14px);
+  transform: rotate(18deg) translateX(-220%);
+  animation: reveal-gloss-enamel 1.6s ease-out 0.25s both;
+}
+
+/* Die-cut shaped faces in the grid: no circular clip on the wrap or the
+   fx layer; the fx layer is masked by the artwork's own alpha so the
+   glaze sweep follows the silhouette. */
+.reveal-wrap.reveal-shaped {
+  border-radius: 0;
+}
+
+.reveal-shaped .reveal-fx {
+  border-radius: 0;
+  -webkit-mask-image: var(--badge-mask);
+  mask-image: var(--badge-mask);
+  -webkit-mask-size: contain;
+  mask-size: contain;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-position: center;
+  mask-position: center;
+}
+
+/* Shaped faces (ladder shields, die-cut singles) get no circular ring
+   burst: a round ring expanding past a shield silhouette reads as a
+   bug, not a flourish. The pop and the alpha-masked gloss sweep stay. */
+.reveal-play.reveal-metal.reveal-shaped::before {
+  content: none;
+  animation: none;
+}
+
+@keyframes reveal-color {
+  from {
+    filter: grayscale(1) brightness(0.55);
+  }
+  to {
+    filter: grayscale(0) brightness(1);
+  }
+}
+
+@keyframes reveal-pop {
+  0% {
+    transform: scale(0.92);
+  }
+  55% {
+    transform: scale(1.1);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes reveal-ring {
+  from {
+    transform: scale(0.82);
+    opacity: 0.8;
+  }
+  to {
+    transform: scale(1.3);
+    opacity: 0;
+  }
+}
+
+@keyframes reveal-gloss {
+  from {
+    transform: rotate(18deg) translateX(-280%);
+  }
+  to {
+    transform: rotate(18deg) translateX(340%);
+  }
+}
+
+@keyframes reveal-gloss-enamel {
+  from {
+    transform: rotate(18deg) translateX(-220%);
+  }
+  to {
+    transform: rotate(18deg) translateX(260%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal-pending img {
+    filter: none;
+  }
+  .reveal-play,
+  .reveal-play.reveal-metal,
+  .reveal-play.reveal-enamel,
+  .reveal-play img,
+  .reveal-play.reveal-metal img,
+  .reveal-play.reveal-enamel img,
+  .reveal-play::before,
+  .reveal-play.reveal-metal::before,
+  .reveal-play .reveal-fx::before,
+  .reveal-play.reveal-metal .reveal-fx::before,
+  .reveal-play.reveal-enamel .reveal-fx::before {
+    animation: none;
+  }
+}
+
+/* --- Toast (OAuth + system notices) ---------------------------------------
+   Bottom pop-up: slides in, auto-dismisses, manually closable. Replaces the
+   old in-flow red error line on the landing page. */
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: max(20px, env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  z-index: 60;
+  width: max-content;
+  max-width: min(92vw, 480px);
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 14px 16px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
+  font-size: 15px;
+  line-height: 1.5;
+  animation: toast-in 0.35s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.toast.leaving {
+  animation: toast-out 0.3s ease-in both;
+}
+
+.toast-dot {
+  flex: none;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  margin-top: 6px;
+  background: var(--accent);
+}
+
+.toast.error .toast-dot {
+  background: var(--danger);
+}
+
+.toast-close {
+  flex: none;
+  background: none;
+  border: none;
+  color: var(--weak-60);
+  font-size: 18px;
+  line-height: 1;
+  /* Q15: 44px hit area, glyph stays small (padding offset by margin so
+     the toast layout does not grow). */
+  padding: 13px;
+  margin: -11px -11px -11px 0;
+  cursor: pointer;
+  font-family: inherit;
+}
+
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateX(-50%) translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+}
+
+@keyframes toast-out {
+  from {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+  to {
+    opacity: 0;
+    transform: translateX(-50%) translateY(10px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .toast,
+  .toast.leaving {
+    animation: none;
+  }
+}
+
+/* --- Interior top bar & back navigation (batch 2, 2026-12-25) -------------
+   Interior pages share the landing wordmark; the bar carries a hairline so
+   it reads as chrome, not page content. Back navigation lives in the bar —
+   a real row with a chevron and a full touch target, not a bare text link. */
+.topbar-bordered {
+  border-bottom: 1px solid var(--border);
+}
+
+.topbar-right {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+
+.topbar-link {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--weak-75);
+}
+
+.back-row {
+  padding: 10px 0 2px;
+}
+
+.back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--weak-75);
+}
+
+.back-link svg {
+  flex: none;
+}
+
+/* --- Badge detail (batch 2, Apple-style rearrangement) --------------------
+   Hero first: the medal enters once (settle + fade), name and status read
+   as one meta line, proof is plain text under a small label — no uniform
+   card stack. Only transform / opacity animate. */
+.detail-hero-img {
+  animation: detail-in 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.detail-rise {
+  animation: detail-rise 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.detail-rise-1 {
+  animation-delay: 0.08s;
+}
+
+.detail-rise-2 {
+  animation-delay: 0.16s;
+}
+
+.detail-rise-3 {
+  animation-delay: 0.24s;
+}
+
+@keyframes detail-in {
+  from {
+    opacity: 0;
+    transform: scale(0.94) translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes detail-rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .detail-hero-img,
+  .detail-rise {
+    animation: none;
+  }
+}
+
+/* --- Hero coin tap flourish (detail page, 2026-12-25) ---------------------
+   The hero medal answers a tap: press feedback on the button itself, and
+   on the inner layer one short tilt-and-gloss flourish (≤1s, no loop, no
+   ambient light). Entrance stays on .detail-hero-img outside this
+   component, so the two transform layers never fight. Transform/opacity
+   only; the gloss is a soft white band clipped to the coin's circle and
+   moved by transform, transparent except while the flourish runs. */
+.hero-coin {
+  appearance: none;
+  background: none;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  cursor: pointer;
+  border-radius: 50%;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  transition: transform 0.12s ease-out;
+}
+
+.hero-coin-pressed {
+  transform: scale(0.97);
+  transition-duration: 0.06s;
+}
+
+.hero-coin:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 4px;
+}
+
+.hero-coin-inner {
+  display: block;
+  perspective: 720px;
+}
+
+.hero-coin-face {
+  position: relative;
+  display: block;
+  border-radius: 50%;
+  overflow: hidden;
+}
+
+.hero-coin-gloss {
+  position: absolute;
+  top: -12%;
+  bottom: -12%;
+  left: 0;
+  width: 42%;
+  background: linear-gradient(
+    100deg,
+    rgba(255, 255, 255, 0) 0%,
+    rgba(255, 255, 255, 0.34) 50%,
+    rgba(255, 255, 255, 0) 100%
+  );
+  opacity: 0;
+  transform: translateX(-240%) skewX(-18deg);
+  pointer-events: none;
+}
+
+.hero-coin-playing .hero-coin-face {
+  animation: coin-tap 0.9s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.hero-coin-playing .hero-coin-gloss {
+  animation: coin-gloss 0.9s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Enamel hero: glaze is the star — a wider, brighter soft band — and the
+   tilt is barely there (≤6°, no overshoot settle). The enamel class sits
+   on both the button and the inner layer, so both selector shapes match. */
+.hero-coin-enamel .hero-coin-gloss {
+  width: 68%;
+  background: linear-gradient(
+    100deg,
+    rgba(255, 255, 255, 0) 0%,
+    rgba(255, 255, 255, 0.55) 50%,
+    rgba(255, 255, 255, 0) 100%
+  );
+}
+
+.hero-coin-enamel.hero-coin-playing .hero-coin-face,
+.hero-coin-enamel .hero-coin-playing .hero-coin-face {
+  animation: coin-tap-enamel 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.hero-coin-enamel.hero-coin-playing .hero-coin-gloss,
+.hero-coin-enamel .hero-coin-playing .hero-coin-gloss {
+  animation: coin-gloss-enamel 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Die-cut shaped hero (v2 shaped singles): the face is a silhouette, not
+   a coin — no circular clip. The face itself carries the artwork's alpha
+   as a mask (--badge-mask, set inline from the image src), so the gloss
+   band travelling inside only ever crosses the enamel, never the empty
+   corners. Masking the img by its own alpha is a visual no-op. */
+.hero-coin-shaped {
+  border-radius: 0;
+}
+
+.hero-coin-shaped .hero-coin-face {
+  border-radius: 0;
+  overflow: visible;
+  -webkit-mask-image: var(--badge-mask);
+  mask-image: var(--badge-mask);
+  -webkit-mask-size: contain;
+  mask-size: contain;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-position: center;
+  mask-position: center;
+}
+
+@keyframes coin-tap-enamel {
+  0% {
+    transform: rotateY(0deg) scale(1);
+  }
+  35% {
+    transform: rotateY(6deg) scale(1);
+  }
+  65% {
+    transform: rotateY(-3deg) scale(1);
+  }
+  100% {
+    transform: rotateY(0deg) scale(1);
+  }
+}
+
+@keyframes coin-gloss-enamel {
+  0% {
+    opacity: 0;
+    transform: translateX(-200%) skewX(-14deg);
+  }
+  25% {
+    opacity: 1;
+  }
+  65% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(260%) skewX(-14deg);
+  }
+}
+
+@keyframes coin-tap {
+  0% {
+    transform: rotateY(0deg) scale(1);
+  }
+  32% {
+    transform: rotateY(26deg) scale(0.99);
+  }
+  58% {
+    transform: rotateY(-13deg) scale(1);
+  }
+  78% {
+    transform: rotateY(5deg) scale(1.004);
+  }
+  100% {
+    transform: rotateY(0deg) scale(1);
+  }
+}
+
+@keyframes coin-gloss {
+  0% {
+    opacity: 0;
+    transform: translateX(-240%) skewX(-18deg);
+  }
+  22% {
+    opacity: 1;
+  }
+  62% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(340%) skewX(-18deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-coin {
+    transition: none;
+  }
+  .hero-coin-pressed {
+    transform: none;
+  }
+  .hero-coin-playing .hero-coin-face,
+  .hero-coin-playing .hero-coin-gloss,
+  .hero-coin-enamel.hero-coin-playing .hero-coin-face,
+  .hero-coin-enamel .hero-coin-playing .hero-coin-face,
+  .hero-coin-enamel.hero-coin-playing .hero-coin-gloss,
+  .hero-coin-enamel .hero-coin-playing .hero-coin-gloss {
+    animation: none;
+  }
+}
+
+.status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.status-pill .dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--weak-45);
+  flex: none;
+}
+
+.status-pill.earned .dot {
+  background: var(--accent);
+}
+
+.status-pill.earned {
+  color: var(--text);
+}
+
+.status-pill:not(.earned) {
+  color: var(--weak-60);
+}
+
+.detail-label {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 2px;
+  color: var(--weak-60);
+  text-transform: uppercase;
+  margin-bottom: 10px;
+}
+
+/* Tier strip: every tier is a link to its own detail view; the tier being
+   viewed carries an accent ring, earned tiers are full colour, the rest
+   stay grey (BadgeImage handles the grey). */
+.tier-strip {
+  display: flex;
+  gap: 14px;
+  overflow-x: auto;
+  padding: 6px 2px 10px;
+  scrollbar-width: none;
+}
+
+.tier-strip::-webkit-scrollbar {
+  display: none;
+}
+
+.tier-chip {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+/* Tier faces are die-cut shields, not coins: no circular frame. The
+   current tier is marked by a glow that follows the artwork's own
+   alpha (stacked drop-shadows), never a border ring. */
+.tier-chip .tier-face {
+  padding: 3px;
+  line-height: 0;
+}
+
+.tier-chip.current .tier-face .badge-img {
+  filter: drop-shadow(0 0 5px rgba(0, 136, 252, 0.85))
+    drop-shadow(0 0 1.5px rgba(0, 136, 252, 0.9));
+}
+
+.tier-chip.current .tier-face .badge-img.badge-unearned {
+  filter: grayscale(1) brightness(0.55)
+    drop-shadow(0 0 5px rgba(0, 136, 252, 0.85))
+    drop-shadow(0 0 1.5px rgba(0, 136, 252, 0.9));
+}
+
+.tier-chip .tier-label {
+  font-size: 12px;
+  color: var(--weak-60);
+  font-weight: 600;
+}
+
+.tier-chip.current .tier-label {
+  color: var(--text);
+}
+
+/* --- Pin it bottom sheet (batch 2) ----------------------------------------
+   Pin it never leaves the detail page: a sheet rises over a dimmed
+   backdrop, the whole pick → confirm → done flow happens inside it. */
+.sheet-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(4, 5, 7, 0.66);
+  z-index: 70;
+  animation: sheet-fade 0.25s ease-out both;
+}
+
+.sheet {
+  position: fixed;
+  left: 50%;
+  bottom: 0;
+  transform: translateX(-50%);
+  z-index: 71;
+  width: min(100vw, 640px);
+  max-height: 86vh;
+  overflow-y: auto;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-bottom: none;
+  border-radius: 20px 20px 0 0;
+  padding: 14px 22px calc(26px + env(safe-area-inset-bottom));
+  animation: sheet-up 0.38s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.sheet-handle {
+  width: 40px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--border);
+  margin: 0 auto 16px;
+}
+
+.sheet-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+.sheet-close::after {
+  content: "";
+  position: absolute;
+  inset: -5px;
+}
+
+.sheet-close {
+  flex: none;
+  background: var(--surface-2);
+  border: none;
+  color: var(--weak-75);
+  /* Q15: the visible circle stays 34px; the hit area grows to 44px via
+     the negative-margin offset below. */
+  width: 34px;
+  height: 34px;
+  position: relative;
+  border-radius: 50%;
+  font-size: 17px;
+  line-height: 1;
+  cursor: pointer;
+  font-family: inherit;
+}
+
+@keyframes sheet-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes sheet-up {
+  from {
+    transform: translateX(-50%) translateY(48px);
+    opacity: 0;
+  }
+  to {
+    transform: translateX(-50%) translateY(0);
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sheet,
+  .sheet-backdrop {
+    animation: none;
+  }
+}
+
+/* --- From Your History: archive entries, not medals (2026-12-25) ----------
+   This shelf deliberately breaks the medal language: no boxes, no repeated
+   eyebrow — hairline-separated rows, each with its own soft-3D icon tile
+   (per detector family), the story title, and the evidence sentence as
+   plain text. Reads as an archive listing next to the medal shelves. */
+.history-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.history-row {
+  display: flex;
+  gap: 16px;
+  padding: 18px 0;
+}
+
+.history-row:first-child {
+  padding-top: 2px;
+}
+
+.history-row:last-child {
+  padding-bottom: 6px;
+}
+
+.history-row + .history-row {
+  border-top: 1px solid var(--border);
+}
+
+.history-icon {
+  display: block;
+  width: 72px;
+  height: 72px;
+  border-radius: 20px;
+  object-fit: cover;
+  flex: none;
+}
+
+.history-title {
+  font-size: 19px;
+  font-weight: 800;
+  margin: 3px 0 6px;
+}
+
+/* Reveal wrap for square tiles: same ceremony, tile-shaped clip and ring. */
+.reveal-wrap.tile {
+  border-radius: 20px;
+  flex: none;
+  align-self: flex-start;
+}
+
+.reveal-wrap.tile .reveal-fx {
+  border-radius: 20px;
+}
+
+.reveal-wrap.tile.reveal-play::before {
+  border-radius: 20px;
+}

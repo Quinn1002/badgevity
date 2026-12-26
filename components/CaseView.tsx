@@ -1,0 +1,296 @@
+import type { CSSProperties, ReactNode } from "react";
+import Link from "next/link";
+import { BadgeImage } from "@/components/BadgeImage";
+import { DuelCard, DUEL_EMPTY_COPY } from "@/components/DuelCard";
+import { RevealAnimator } from "@/components/RevealAnimator";
+import type { AlbumData } from "@/lib/data";
+import { formatNum } from "@/lib/format";
+import type { LadderResult, SingleResult } from "@/lib/engine/judge";
+import { unitLabel } from "@/lib/engine/metrics";
+import {
+  duelsOf,
+  excavatedOf,
+  historyIcon,
+  isShapedSingle,
+  ladderImage,
+  singleImage,
+  slugify,
+} from "@/components/badge-assets";
+
+/**
+ * The Case, shared by /album (the visitor's own data) and /demo (the
+ * fictional lifter's, publicly browsable). Faces listed in
+ * data.newlyEarnedKeys render as grey blanks (.reveal-pending) and are lit
+ * up by RevealAnimator — the reveal layer.
+ */
+export function CaseView({ data }: { data: AlbumData }) {
+  const { source, username, output, sync, newlyEarnedKeys } = data;
+  const newly = new Set(newlyEarnedKeys);
+  const ladders = output.results.filter(
+    (r): r is LadderResult => r.kind === "ladder",
+  );
+  const oneOffs = output.results.filter(
+    (r): r is SingleResult => r.kind === "single",
+  );
+  const seasonal = output.results.filter(
+    (r): r is SingleResult => r.kind === "limited",
+  );
+  const excavated = excavatedOf(data);
+  const duels = duelsOf(data);
+
+  return (
+    <>
+      <header style={{ padding: "10px 0 8px" }}>
+        <div className="small">@{username}</div>
+        {source === "demo" ? (
+          <div className="small" style={{ color: "var(--weak-45)", marginTop: 2 }}>
+            Demo data
+          </div>
+        ) : null}
+        <h1 className="font-display" style={{ margin: "6px 0 4px", fontSize: 34, fontWeight: 900 }}>
+          Your Medals
+        </h1>
+        <p className="font-display" style={{ fontSize: 20, fontWeight: 800 }}>
+          {output.earnedCount} of {output.totalCount} earned
+        </p>
+        <div className="progress" style={{ marginTop: 12 }}>
+          <div
+            style={{
+              width: `${output.totalCount ? (output.earnedCount / output.totalCount) * 100 : 0}%`,
+            }}
+          />
+        </div>
+        {sync.phase === "backfilling" ? (
+          <p className="small" style={{ marginTop: 10 }}>
+            Syncing your full history… {formatNum(sync.fetchedWorkouts)} workouts so far,
+            badges keep lighting up as more pages land.
+          </p>
+        ) : null}
+        {sync.phase === "failed" ? (
+          <p className="small" style={{ marginTop: 10 }}>
+            Full-history sync hit a snag, showing your most recent workouts;
+            the rest will retry on your next visit.
+          </p>
+        ) : null}
+        {newlyEarnedKeys.length > 0 ? (
+          <p style={{ fontSize: 16, marginTop: 10 }}>
+            ✦ {newlyEarnedKeys.length} newly earned since your last visit
+          </p>
+        ) : null}
+      </header>
+
+      <section style={{ marginTop: 36 }}>
+        <h2 className="shelf-title">Milestones</h2>
+        <div className="shelf-grid">
+          {ladders.map((r) => {
+            const earned = r.earnedTierIndex >= 0;
+            const tier = earned
+              ? r.family.tiers[r.earnedTierIndex]
+              : (r.next ? r.family.tiers[r.earnedTierIndex + 1] : r.family.tiers[0]);
+            const revealKey = earned
+              ? `ladder:${r.family.id}@${r.earnedTierIndex}`
+              : null;
+            return (
+              <Link key={r.family.id} href={`/badge/${r.family.id.toLowerCase()}`} aria-label={earned ? undefined : `${r.family.name} ${tier.label}, not yet earned`}>
+                <RevealWrap revealKey={revealKey} isNew={revealKey !== null && newly.has(revealKey)} maskSrc={ladderImage(r.family.id, tier.value)}>
+                  <BadgeImage
+                    src={ladderImage(r.family.id, tier.value)}
+                    alt={earned ? `${r.family.name} ${tier.label}` : `${r.family.name} ${tier.label}, not yet earned`}
+                    earned={earned}
+                    size={110}
+                  />
+                </RevealWrap>
+                <div className="shelf-caption">
+                  <span className="shelf-name">{r.family.name}</span>
+                  {earned ? (
+                    <span className="shelf-value">
+                      {formatNum(r.current)} {unitLabel(r.family.unit, r.current)}
+                    </span>
+                  ) : r.next ? (
+                    <span className="shelf-value">
+                      {formatNum(r.current)} of {formatNum(r.next.value)}{" "}
+                      {unitLabel(r.family.unit, r.next.value)}
+                    </span>
+                  ) : null}
+                </div>
+              </Link>
+            );
+          })}
+        </div>
+      </section>
+
+      <section style={{ marginTop: 40 }}>
+        <h2 className="shelf-title">Special</h2>
+        <div className="shelf-grid">
+          {oneOffs.map((r) => {
+            const revealKey = r.earned ? `single:${r.badge.id}` : null;
+            return (
+              <Link key={r.badge.id} href={`/badge/${slugify(r.badge.id)}`} aria-label={r.earned ? undefined : `${r.badge.name}, not yet earned`}>
+                <RevealWrap revealKey={revealKey} isNew={revealKey !== null && newly.has(revealKey)} maskSrc={isShapedSingle(r.badge.id) ? singleImage(r.badge.id) : undefined}>
+                  <BadgeImage
+                    src={singleImage(r.badge.id)}
+                    alt={r.earned ? r.badge.name : `${r.badge.name}, not yet earned`}
+                    earned={r.earned}
+                    size={110}
+                  />
+                </RevealWrap>
+                <div className="shelf-caption">
+                  <span className="shelf-name">{r.badge.name}</span>
+                </div>
+              </Link>
+            );
+          })}
+        </div>
+      </section>
+
+      {seasonal.length > 0 ? (
+        <section style={{ marginTop: 40 }}>
+          <h2 className="shelf-title">Seasonal</h2>
+          <div className="shelf-grid shelf-grid-seasonal">
+            {seasonal.map((r) => {
+              const revealKey = r.earned ? `single:${r.badge.id}` : null;
+              return (
+                <Link key={r.badge.id} href={`/badge/${slugify(r.badge.id)}`} aria-label={r.earned ? undefined : `${r.badge.name}, not yet earned`}>
+                  <RevealWrap revealKey={revealKey} isNew={revealKey !== null && newly.has(revealKey)} maskSrc={isShapedSingle(r.badge.id) ? singleImage(r.badge.id) : undefined}>
+                    <BadgeImage
+                      src={singleImage(r.badge.id)}
+                      alt={r.earned ? r.badge.name : `${r.badge.name}, not yet earned`}
+                      earned={r.earned}
+                      size={110}
+                    />
+                  </RevealWrap>
+                  <div className="shelf-caption">
+                    <span className="shelf-name">{r.badge.name}</span>
+                  </div>
+                </Link>
+              );
+            })}
+          </div>
+        </section>
+      ) : null}
+
+      <section style={{ marginTop: 40 }}>
+        <h2 className="shelf-title">From Your History</h2>
+        {excavated.length > 0 ? (
+          <div className="history-list">
+            {excavated.map((item, i) => {
+              const revealKey = item.id ? `arch:${item.id}` : null;
+              const rowInner = (
+                <>
+                  <RevealWrap
+                    revealKey={revealKey}
+                    isNew={revealKey !== null && newly.has(revealKey)}
+                    shape="tile"
+                  >
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={historyIcon(item.id)}
+                      alt=""
+                      width={72}
+                      height={72}
+                      className="history-icon"
+                    />
+                  </RevealWrap>
+                  <div>
+                    <h3 className="font-display history-title">
+                      {item.name}
+                    </h3>
+                    {item.story ? <p className="body-text">{item.story}</p> : null}
+                  </div>
+                </>
+              );
+              // Q6: every history entry has a detail page; the whole row
+              // links to it (no nested interactive elements inside).
+              return item.id ? (
+                <Link
+                  key={item.id}
+                  href={`/badge/${slugify(item.id)}`}
+                  className="history-row"
+                >
+                  {rowInner}
+                </Link>
+              ) : (
+                <div key={`${item.name}-${i}`} className="history-row">
+                  {rowInner}
+                </div>
+              );
+            })}
+          </div>
+        ) : (
+          <div className="history-row" style={{ alignItems: "center" }}>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={historyIcon(undefined)}
+              alt=""
+              width={72}
+              height={72}
+              className="history-icon badge-unearned"
+            />
+            <p className="body-text">
+              Nothing here yet. These entries surface once your history
+              has patterns worth digging up.
+            </p>
+          </div>
+        )}
+      </section>
+
+      <section style={{ marginTop: 40 }}>
+        <h2 className="shelf-title">The Duel</h2>
+        {duels.length > 0 ? (
+          <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+            {duels.map((duel, i) => (
+              <DuelCard key={duel.id ?? `${duel.title}-${i}`} duel={duel} />
+            ))}
+          </div>
+        ) : (
+          <p className="body-text">{DUEL_EMPTY_COPY}</p>
+        )}
+      </section>
+
+      {newlyEarnedKeys.length > 0 ? (
+        <RevealAnimator
+          keys={newlyEarnedKeys}
+          storageId={username ?? source}
+        />
+      ) : null}
+    </>
+  );
+}
+
+/**
+ * Wraps an earned face so RevealAnimator can find and light it. Earned
+ * faces always carry their reveal key; .reveal-pending (the grey blank) is
+ * only added when the key is in the newly-earned set.
+ */
+function RevealWrap({
+  revealKey,
+  isNew,
+  shape = "coin",
+  maskSrc,
+  children,
+}: {
+  revealKey: string | null;
+  isNew: boolean;
+  /** "coin" for round medal faces, "tile" for the square history icons. */
+  shape?: "coin" | "tile";
+  /** Die-cut shaped face: the reveal gloss is masked by the artwork's own
+   *  alpha (via --badge-mask) instead of the circular clip. */
+  maskSrc?: string;
+  children: ReactNode;
+}) {
+  if (!revealKey) return <>{children}</>;
+  return (
+    <span
+      className={`reveal-wrap${shape === "tile" ? " tile" : ""}${maskSrc ? " reveal-shaped" : ""}${isNew ? " reveal-pending" : ""}`}
+      data-reveal-key={revealKey}
+      style={
+        maskSrc
+          ? ({ "--badge-mask": `url(${maskSrc})` } as CSSProperties)
+          : undefined
+      }
+    >
+      {children}
+      <span className="reveal-fx" aria-hidden="true" />
+    </span>
+  );
+}

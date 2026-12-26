@@ -1,0 +1,1 @@
+{"compilerOptions":{"esModuleInterop":true,"lib":["esnext","dom"],"module":"commonjs","moduleResolution":"node","outDir":"/tmp/hevy-smoke-build","resolveJsonModule":true,"rootDir":".","skipLibCheck":true,"strict":true,"target":"ES2022","types":["node"]},"exclude":["node_modules","lib/data.ts","lib/session.ts"],"include":["scripts/smoke-sync.ts","lib/**/*.ts"]}
