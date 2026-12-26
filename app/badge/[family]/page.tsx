@@ -6,13 +6,13 @@ import {
   SessionExpiredNotice,
   SyncFailedNotice,
 } from "@/components/AlbumNotice";
-import { BadgeImage } from "@/components/BadgeImage";
+import { BadgeImage, ObjectFace } from "@/components/BadgeImage";
 import { HeroCoin } from "@/components/HeroCoin";
 import { PinSheet, type AttachWorkout } from "@/components/PinSheet";
 import { PosterButton } from "@/components/PosterButton";
 import { TopBar } from "@/components/SiteChrome";
 import { Toast } from "@/components/Toast";
-import { loadAlbumData } from "@/lib/data";
+import { loadAlbumData, loadDemoAlbumData } from "@/lib/data";
 import { formatDate, formatNum } from "@/lib/format";
 import {
   AI_BADGES,
@@ -31,6 +31,7 @@ import {
   singleMaterial,
   slugify,
   type ExcavatedBadge,
+  ladderImageFor,
 } from "@/components/badge-assets";
 
 const ALL_SINGLES = [...SINGLE_BADGES, ...LIMITED_BADGES, ...AI_BADGES];
@@ -92,7 +93,7 @@ export default function BadgeDetailPage({
   searchParams,
 }: {
   params: Promise<{ family: string }>;
-  searchParams: Promise<{ tier?: string; toast?: string }>;
+  searchParams: Promise<{ tier?: string; toast?: string; from?: string }>;
 }) {
   // Q4: unknown slugs are rejected in proxy.ts before streaming starts
   // (the Next.js docs' prescribed route for a real 404 status under
@@ -100,12 +101,18 @@ export default function BadgeDetailPage({
   // content-level check for excavated ids that match nothing.
   return (
     <main className="wrap" style={{ paddingBottom: 48 }}>
-      <TopBar
-        cta={false}
-        bordered
-        settings
-        back={{ href: "/album", label: "Your Medals" }}
-      />
+      <Suspense
+        fallback={
+          <TopBar
+            cta={false}
+            bordered
+            settings
+            back={{ href: "/album", label: "Your Medals" }}
+          />
+        }
+      >
+        <DetailTopBar searchParams={searchParams} />
+      </Suspense>
       <Suspense fallback={<p style={{ padding: "20px 0" }}>Loading…</p>}>
         <BadgeDetail params={params} searchParams={searchParams} />
       </Suspense>
@@ -113,6 +120,31 @@ export default function BadgeDetailPage({
         <ToastFromParams searchParams={searchParams} />
       </Suspense>
     </main>
+  );
+}
+
+async function DetailTopBar({
+  searchParams,
+}: {
+  searchParams: Promise<{ from?: string }>;
+}) {
+  // Source context (R2-3 fix, 2026-12-26): arriving from /demo keeps
+  // the whole page — data, tier links, back target — on the demo
+  // lifter; arriving from /album uses the visitor's own data. Read
+  // inside Suspense: searchParams is request data, so awaiting it in
+  // the page component itself would break prerendering.
+  const { from } = await searchParams;
+  return (
+    <TopBar
+      cta={false}
+      bordered
+      settings
+      back={
+        from === "demo"
+          ? { href: "/demo", label: "Demo" }
+          : { href: "/album", label: "Your Medals" }
+      }
+    />
   );
 }
 
@@ -130,11 +162,36 @@ async function BadgeDetail({
   searchParams,
 }: {
   params: Promise<{ family: string }>;
-  searchParams: Promise<{ tier?: string }>;
+  searchParams: Promise<{ tier?: string; from?: string }>;
 }) {
   const { family } = await params;
-  const { tier } = await searchParams;
+  const { tier, from } = await searchParams;
+  const fromDemo = from === "demo";
   const returnTo = `/badge/${family}${tier ? `?tier=${encodeURIComponent(tier)}` : ""}`;
+  if (fromDemo) {
+    // Demo context: judge and present the fictional lifter only,
+    // even for a connected visitor (their real data never enters).
+    const data = loadDemoAlbumData();
+    const { output, username } = data;
+    const key = family.toLowerCase();
+    const excavatedDemo = excavatedOf(data).find(
+      (item) => item.id && slugify(item.id) === key,
+    );
+    if (excavatedDemo) {
+      return <ExcavatedDetail item={excavatedDemo} username={username} />;
+    }
+    const demoResult = output.results.find((r) =>
+      r.kind === "ladder"
+        ? r.family.id.toLowerCase() === key
+        : slugify(r.badge.id) === key,
+    );
+    if (!demoResult) notFound();
+    return demoResult.kind === "ladder" ? (
+      <LadderDetail result={demoResult} username={username} workouts={[]} tierParam={tier} demoCtx />
+    ) : (
+      <SingleDetail result={demoResult} username={username} workouts={[]} demoCtx />
+    );
+  }
   const loaded = await loadAlbumData({ returnTo });
   // A connected visitor whose data cannot load gets an explicit notice —
   // never the demo lifter's version of this medal.
@@ -257,11 +314,13 @@ function LadderDetail({
   username,
   workouts,
   tierParam,
+  demoCtx = false,
 }: {
   result: LadderResult;
   username?: string;
   workouts: AttachWorkout[];
   tierParam?: string;
+  demoCtx?: boolean;
 }) {
   const { family } = result;
   const earnedIdx = result.earnedTierIndex;
@@ -280,7 +339,7 @@ function LadderDetail({
   const tierEarned = viewIdx <= earnedIdx;
   const isTopTier = hasEarned && viewIdx === earnedIdx;
   const explicitTier = Number.isInteger(parsed) && parsed >= 0 && parsed < family.tiers.length;
-  const image = ladderImage(family.id, tier.value);
+  const image = ladderImageFor(family.id, tier.value, tierEarned);
   const topImage = hasEarned
     ? ladderImage(family.id, family.tiers[earnedIdx].value)
     : image;
@@ -328,12 +387,22 @@ function LadderDetail({
           <section style={{ marginTop: 36 }}>
             <div className="detail-label">Next Medal</div>
             <div className="card" style={{ display: "flex", gap: 16, alignItems: "center" }}>
-              <BadgeImage
-                src={ladderImage(family.id, result.next.value)}
-                alt={`${family.name} ${result.next.label}`}
-                earned={false}
-                size={64}
-              />
+              {family.id === "VOLUME" ? (
+                <ObjectFace
+                  src={ladderImage(family.id, result.next.value)}
+                  alt={`${family.name} ${result.next.label}`}
+                  earned={false}
+                  inkHeight={52}
+                  maxInkWidth={128}
+                />
+              ) : (
+                <BadgeImage
+                  src={ladderImageFor(family.id, result.next.value, false)}
+                  alt={`${family.name} ${result.next.label}`}
+                  earned={false}
+                  size={64}
+                />
+              )}
               <div style={{ flex: 1, minWidth: 0 }}>
                 <p style={{ fontSize: 16, fontWeight: 600, lineHeight: 1.55 }}>
                   {result.next.label}
@@ -367,17 +436,27 @@ function LadderDetail({
           {family.tiers.map((t, i) => (
             <Link
               key={t.label}
-              href={`/badge/${family.id.toLowerCase()}?tier=${i}`}
+              href={`/badge/${family.id.toLowerCase()}?tier=${i}${demoCtx ? "&from=demo" : ""}`}
               className={`tier-chip${i === viewIdx ? " current" : ""}`}
               aria-current={i === viewIdx ? "true" : undefined}
             >
               <span className="tier-face">
-                <BadgeImage
-                  src={ladderImage(family.id, t.value)}
-                  alt={`${family.name} ${t.label}`}
-                  earned={i <= earnedIdx}
-                  size={56}
-                />
+                {family.id === "VOLUME" ? (
+                  <ObjectFace
+                    src={ladderImage(family.id, t.value)}
+                    alt={`${family.name} ${t.label}`}
+                    earned={i <= earnedIdx}
+                    inkHeight={46}
+                    maxInkWidth={100}
+                  />
+                ) : (
+                  <BadgeImage
+                    src={ladderImageFor(family.id, t.value, i <= earnedIdx)}
+                    alt={`${family.name} ${t.label}`}
+                    earned={i <= earnedIdx}
+                    size={56}
+                  />
+                )}
               </span>
               <span className="tier-label">{t.label}</span>
             </Link>
@@ -387,10 +466,13 @@ function LadderDetail({
 
       <Actions
         earned={hasEarned}
+        pinnable={!demoCtx}
         pinNote={
-          hasEarned && !tierEarned
-            ? `Pin it uses your earned ${family.tiers[earnedIdx].label} medal.`
-            : undefined
+          demoCtx && hasEarned
+            ? "Demo medals can't be pinned. Connect Hevy to pin your own."
+            : hasEarned && !tierEarned
+              ? `Pin it uses your earned ${family.tiers[earnedIdx].label} medal.`
+              : undefined
         }
         badgeKey={family.id.toLowerCase()}
         badgeName={family.name}
@@ -406,10 +488,12 @@ function SingleDetail({
   result,
   username,
   workouts,
+  demoCtx = false,
 }: {
   result: SingleResult;
   username?: string;
   workouts: AttachWorkout[];
+  demoCtx?: boolean;
 }) {
   const { badge } = result;
   const image = singleImage(badge.id);
@@ -435,6 +519,12 @@ function SingleDetail({
       </div>
       <Actions
         earned={result.earned}
+        pinnable={!demoCtx}
+        pinNote={
+          demoCtx && result.earned
+            ? "Demo medals can't be pinned. Connect Hevy to pin your own."
+            : undefined
+        }
         badgeKey={slugify(badge.id)}
         badgeName={badge.name}
         username={username}

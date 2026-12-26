@@ -104,6 +104,7 @@ async function LandingContent({
           <BadgeImage src={singleImage("DAY_ONE")} alt="Day One medal" size={104} />
           <BadgeImage src={singleImage("MARATHON")} alt="Marathon Session medal" size={104} />
           <BadgeImage src={singleImage("FOUNDING")} alt="Founding medal" size={88} />
+          <BadgeImage src={singleImage("SURGE")} alt="Surge sticker medal" size={88} />
         </div>
         <div style={{ marginTop: 20 }}>
           <a href="/oauth/start" className="btn">

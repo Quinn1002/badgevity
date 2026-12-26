@@ -13,6 +13,7 @@ import {
   historyIcon,
   isShapedSingle,
   ladderImage,
+  ladderImageFor,
   singleImage,
   singleMaterial,
   slugify,
@@ -25,8 +26,19 @@ import {
  * data.newlyEarnedKeys render as grey blanks (.reveal-pending) and are lit
  * up by RevealAnimator — the reveal layer.
  */
-export function CaseView({ data }: { data: AlbumData }) {
+export function CaseView({
+  data,
+  fromDemo = false,
+}: {
+  data: AlbumData;
+  /** Rendered by /demo: badge links carry the demo context so the
+   * detail page stays on the fictional lifter's data (R2-3 fix,
+   * 2026-12-26 — a connected visitor tapping through from /demo used
+   * to land on their own real album data). */
+  fromDemo?: boolean;
+}) {
   const { source, username, output, sync, newlyEarnedKeys } = data;
+  const ctx = fromDemo ? "?from=demo" : "";
   const newly = new Set(newlyEarnedKeys);
   const ladders = output.results.filter(
     (r): r is LadderResult => r.kind === "ladder",
@@ -93,10 +105,10 @@ export function CaseView({ data }: { data: AlbumData }) {
               ? `ladder:${r.family.id}@${r.earnedTierIndex}`
               : null;
             return (
-              <Link key={r.family.id} href={`/badge/${r.family.id.toLowerCase()}`} aria-label={earned ? undefined : `${r.family.name} ${tier.label}, not yet earned`}>
+              <Link key={r.family.id} href={`/badge/${r.family.id.toLowerCase()}${ctx}`} aria-label={earned ? undefined : `${r.family.name} ${tier.label}, not yet earned`}>
                 <RevealWrap revealKey={revealKey} isNew={revealKey !== null && newly.has(revealKey)} maskSrc={ladderImage(r.family.id, tier.value)}>
                   <BadgeImage
-                    src={ladderImage(r.family.id, tier.value)}
+                    src={ladderImageFor(r.family.id, tier.value, earned)}
                     alt={earned ? `${r.family.name} ${tier.label}` : `${r.family.name} ${tier.label}, not yet earned`}
                     earned={earned}
                     size={110}
@@ -127,7 +139,7 @@ export function CaseView({ data }: { data: AlbumData }) {
           {oneOffs.map((r) => {
             const revealKey = r.earned ? `single:${r.badge.id}` : null;
             return (
-              <Link key={r.badge.id} href={`/badge/${slugify(r.badge.id)}`} aria-label={r.earned ? undefined : `${r.badge.name}, not yet earned`}>
+              <Link key={r.badge.id} href={`/badge/${slugify(r.badge.id)}${ctx}`} aria-label={r.earned ? undefined : `${r.badge.name}, not yet earned`}>
                 <RevealWrap revealKey={revealKey} isNew={revealKey !== null && newly.has(revealKey)} maskSrc={isShapedSingle(r.badge.id) ? singleImage(r.badge.id) : undefined} material={singleMaterial(r.badge.id)}>
                   <BadgeImage
                     src={singleImage(r.badge.id)}
@@ -152,7 +164,7 @@ export function CaseView({ data }: { data: AlbumData }) {
             {seasonal.map((r) => {
               const revealKey = r.earned ? `single:${r.badge.id}` : null;
               return (
-                <Link key={r.badge.id} href={`/badge/${slugify(r.badge.id)}`} aria-label={r.earned ? undefined : `${r.badge.name}, not yet earned`}>
+                <Link key={r.badge.id} href={`/badge/${slugify(r.badge.id)}${ctx}`} aria-label={r.earned ? undefined : `${r.badge.name}, not yet earned`}>
                   <RevealWrap revealKey={revealKey} isNew={revealKey !== null && newly.has(revealKey)} maskSrc={isShapedSingle(r.badge.id) ? singleImage(r.badge.id) : undefined} material={singleMaterial(r.badge.id)}>
                     <BadgeImage
                       src={singleImage(r.badge.id)}
@@ -206,7 +218,7 @@ export function CaseView({ data }: { data: AlbumData }) {
               return item.id ? (
                 <Link
                   key={item.id}
-                  href={`/badge/${slugify(item.id)}`}
+                  href={`/badge/${slugify(item.id)}${ctx}`}
                   className="history-row"
                 >
                   {rowInner}

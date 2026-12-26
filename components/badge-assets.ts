@@ -75,7 +75,7 @@ export function slugify(id: string): string {
  * batch replaces artwork under existing filenames. Server-side file reads
  * must strip the query first (see assetFilePath).
  */
-export const BADGE_ASSET_VERSION = "20261226-9";
+export const BADGE_ASSET_VERSION = "20261226-13";
 
 export function assetFilePath(src: string): string {
   return src.split("?")[0].replace(/^\//, "");
@@ -83,6 +83,34 @@ export function assetFilePath(src: string): string {
 
 export function ladderImage(familyId: string, tierValue: number): string {
   return `/badges/ladder/${familyId.toLowerCase()}-${tierValue}.png?v=${BADGE_ASSET_VERSION}`;
+}
+
+/**
+ * Unearned shield variant (2026-12-26, 19:22 directive): every shield
+ * ships a second file with the unearned muting baked in — the whole
+ * face at the greyscale x 0.55 the CSS filter used to apply, except
+ * the bottom mark, drawn flat in the grey the numerals land on. The
+ * earlier in-asset halo ring read as a white sticker outline at the
+ * mark's small size, so unearned shields render from this variant
+ * and skip the CSS filter (BadgeImage checks the src). The Volume
+ * object line has no mark and no variant; it keeps the CSS filter.
+ */
+export function ladderUnearnedImage(
+  familyId: string,
+  tierValue: number,
+): string {
+  return `/badges/ladder/${familyId.toLowerCase()}-${tierValue}-unearned.png?v=${BADGE_ASSET_VERSION}`;
+}
+
+/** Earned state picks the file: earned art, or the baked variant. */
+export function ladderImageFor(
+  familyId: string,
+  tierValue: number,
+  earned: boolean,
+): string {
+  return earned
+    ? ladderImage(familyId, tierValue)
+    : ladderUnearnedImage(familyId, tierValue);
 }
 
 /**
@@ -116,6 +144,78 @@ export const OBJECT_LADDER_SCALE: Record<string, number> = {
 export function ladderDisplayScale(src: string): number {
   const file = assetFilePath(src).split("/").pop() ?? "";
   return OBJECT_LADDER_SCALE[file.replace(/\.png$/, "")] ?? 1;
+}
+
+/**
+ * Object-line ink geometry, measured on the shipped PNGs (alpha bbox,
+ * fractions of the 1024x1484 canvas). The grid compensation above keys
+ * off ink WIDTH inside a tall shield cell; the detail page's tier strip
+ * and Next Medal card are short, wide surfaces where that caliber
+ * breaks down (field report 2026-12-26: in the strip the tower rendered
+ * about 80px of ink against the whale's 22px, every object floating on
+ * its own centre line, labels ragged). Those surfaces instead normalise
+ * by ink HEIGHT and stand every object on one shared baseline, computed
+ * from the full bbox below. Two parameter sets, one measurement source;
+ * the masters are never recomposed for either.
+ */
+export interface ObjectInkBox {
+  /** Ink bbox as fractions of the canvas: left/top offsets, size, and
+   *  the transparent gap under the ink (canvas bottom to ink bottom). */
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+  bottom: number;
+}
+
+export const OBJECT_INK_BOX: Record<string, ObjectInkBox> = {
+  "volume-1000": { left: 0.197, top: 0.418, width: 0.605, height: 0.29, bottom: 0.292 },
+  "volume-10000": { left: 0.158, top: 0.344, width: 0.684, height: 0.364, bottom: 0.292 },
+  "volume-50000": { left: 0.119, top: 0.433, width: 0.762, height: 0.274, bottom: 0.292 },
+  "volume-100000": { left: 0.08, top: 0.345, width: 0.84, height: 0.239, bottom: 0.416 },
+  "volume-500000": { left: 0.041, top: 0.27, width: 0.918, height: 0.391, bottom: 0.34 },
+  "volume-1000000": { left: 0.14, top: 0.146, width: 0.721, height: 0.755, bottom: 0.099 },
+};
+
+export interface ObjectFaceLayout {
+  /** Rendered size of the full transparent canvas. */
+  imgWidth: number;
+  imgHeight: number;
+  /** Ink width at that size; the stage box is exactly this wide. */
+  inkWidth: number;
+  /** Absolute offsets inside the stage: ink left edge flush with the
+   *  stage's left, ink bottom edge on the stage's bottom (baseline). */
+  offsetX: number;
+  offsetBottom: number;
+}
+
+/**
+ * Layout for one object face whose ink renders `inkHeight` px tall
+ * (shrunk proportionally if the ink would exceed `maxInkWidth`), with
+ * the ink's bottom on the stage baseline. Returns null for any src
+ * that is not a measured object face.
+ */
+export function objectFaceLayout(
+  src: string,
+  inkHeight: number,
+  maxInkWidth: number,
+): ObjectFaceLayout | null {
+  const file = assetFilePath(src).split("/").pop() ?? "";
+  const box = OBJECT_INK_BOX[file.replace(/\.png$/, "")];
+  if (!box) return null;
+  let imgHeight = inkHeight / box.height;
+  let imgWidth = imgHeight * SHIELD_ASPECT;
+  if (imgWidth * box.width > maxInkWidth) {
+    imgWidth = maxInkWidth / box.width;
+    imgHeight = imgWidth / SHIELD_ASPECT;
+  }
+  return {
+    imgWidth,
+    imgHeight,
+    inkWidth: imgWidth * box.width,
+    offsetX: -imgWidth * box.left,
+    offsetBottom: -imgHeight * box.bottom,
+  };
 }
 
 /**
@@ -163,6 +263,27 @@ export const SHAPED_SINGLE_SLUGS = new Set([
   "swing",
   "ropes",
   "ignite",
+  // v11 redesign (2026-12-26): eight enamel singles redrawn as rimless
+  // die-cuts on the image-generation route; halloween-set was already
+  // shaped, the other seven join here. perfect-week ships the star-ring
+  // cut, not the rimmed annulus alternate (kept in the batch archive).
+  "perfect-week",
+  "marathon",
+  "new-year-lift",
+  "christmas-week",
+  "summer-solstice",
+  "founding",
+  "season",
+  // v12 (2026-12-26): the archaeology ammonite leaves its navy disc
+  // and silver rim — the shell's own outline is the badge now.
+  "archaeology",
+  // Wave-3 stickers (2026-12-26): die-cut silhouettes like surge.
+  // medball is a full round ball, so it stays on the round treatment;
+  // the four wave-3 embroidered patches are full-bleed discs like the
+  // earlier solar-term patches, also not shaped.
+  "skip",
+  "dumbbell",
+  "barbell",
 ]);
 
 /** Accepts an engine badge id (FIRST_PR) or a slug (first-pr). */
@@ -191,11 +312,19 @@ const SINGLE_MATERIALS: Record<string, SingleMaterial> = {
   ropes: "sticker",
   ignite: "sticker",
   loaded: "sticker",
+  skip: "sticker",
+  dumbbell: "sticker",
+  barbell: "sticker",
+  medball: "sticker",
   "winter-solstice": "embroidery",
   lichun: "embroidery",
   dashu: "embroidery",
   qiufen: "embroidery",
   xiaohan: "embroidery",
+  jingzhe: "embroidery",
+  mangzhong: "embroidery",
+  bailu: "embroidery",
+  daxue: "embroidery",
 };
 
 /** Accepts an engine badge id (SURGE) or a slug (surge). */

@@ -1165,6 +1165,33 @@ select.workout-select {
   color: var(--text);
 }
 
+/* Object-line stage (Total Volume on the detail page): the stage box is
+   exactly the ink's footprint, and the full-canvas artwork is absolutely
+   positioned inside it so the ink's bottom edge lands on the stage's
+   bottom edge. A row of stages therefore shares one baseline, and the
+   labels under them align. Only the transparent canvas overflows. */
+.obj-stage {
+  position: relative;
+  display: block;
+  flex: none;
+}
+
+.obj-stage .obj-face {
+  position: absolute;
+  max-width: none;
+}
+
+.tier-chip.current .obj-stage .obj-face {
+  filter: drop-shadow(0 0 5px rgba(0, 136, 252, 0.85))
+    drop-shadow(0 0 1.5px rgba(0, 136, 252, 0.9));
+}
+
+.tier-chip.current .obj-stage .obj-face.badge-unearned {
+  filter: grayscale(1) brightness(0.55)
+    drop-shadow(0 0 5px rgba(0, 136, 252, 0.85))
+    drop-shadow(0 0 1.5px rgba(0, 136, 252, 0.9));
+}
+
 /* --- Pin it bottom sheet (batch 2) ----------------------------------------
    Pin it never leaves the detail page: a sheet rises over a dimmed
    backdrop, the whole pick → confirm → done flow happens inside it. */

@@ -540,6 +540,60 @@ function judgeSingles(
     out.LOADED = judged;
   }
 
+  // Wave-3 texture singles (2026-12-26). Same title-match basis as
+  // SWING and ROPES above: the payload's own title when present, else
+  // the official template table. Custom templates renamed by the user
+  // can slip past the title match — a known, accepted judging limit.
+  const repsByTitle = (needle: string, target: number, label: string) => {
+    let total = 0;
+    let judged: JudgedSingle = NOT_EARNED;
+    for (const w of sorted) {
+      for (const ex of w.exercises) {
+        if (!titleOf(ex).includes(needle)) continue;
+        for (const s of ex.sets) total += num(s.reps) ?? 0;
+      }
+      if (total >= target) {
+        judged = {
+          earned: true,
+          earnedAt: w.start_time,
+          evidence: evidenceFor(
+            w,
+            `${fmtNum(total)} ${label} reps logged, '${w.title}', ${formatDay(w.start_time)}`,
+          ),
+        };
+        break;
+      }
+    }
+    return judged;
+  };
+  out.DUMBBELL = repsByTitle("Dumbbell", 1000, "dumbbell");
+  out.BARBELL = repsByTitle("Barbell", 1000, "barbell");
+
+  const workoutsByTitle = (needle: string, target: number, label: string) => {
+    const seen = new Set<string>();
+    let judged: JudgedSingle = NOT_EARNED;
+    for (const w of sorted) {
+      if (!w.exercises.some((ex) => titleOf(ex).includes(needle))) {
+        continue;
+      }
+      seen.add(w.id);
+      if (seen.size >= target) {
+        judged = {
+          earned: true,
+          earnedAt: w.start_time,
+          evidence: evidenceFor(
+            w,
+            `${label} in ${target} different workouts, '${w.title}', ${formatDay(w.start_time)}`,
+          ),
+        };
+        break;
+      }
+    }
+    return judged;
+  };
+  out.SKIP = workoutsByTitle("Jump Rope", 10, "Jump rope");
+  out.MEDBALL = workoutsByTitle("Medicine Ball", 5, "Medicine ball");
+
   return out;
 }
 
@@ -681,7 +735,12 @@ export function judgeBadges(
   }
 
   // "x of y": ladders count once per family (highest tier), singles count once each.
-  const totalCount = results.length;
+  // Non-judgeable placeholders (the ARCHAEOLOGY catalogue entry) sit outside
+  // the count, so the denominator only holds medals a user can actually
+  // earn: 42 since the 2026-12-26 revision removed QUEST.
+  const totalCount = results.filter((r) =>
+    r.kind === "ladder" ? true : r.badge.judgeable,
+  ).length;
   const earnedCount = results.filter((r) =>
     r.kind === "ladder" ? r.earnedTierIndex >= 0 : r.earned,
   ).length;

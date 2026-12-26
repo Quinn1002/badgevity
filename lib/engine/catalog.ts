@@ -19,6 +19,17 @@
  *   full): four more embroidered solar-term patches (LICHUN, DASHU,
  *   QIUFEN, XIAOHAN, all recurring-window limiteds) and four more
  *   stickers (SWING, ROPES, IGNITE, LOADED). Catalogue total 36 -> 44.
+ * - Added 2026-12-26 (wave 3 of the texture line, owner-approved in
+ *   full): four more embroidered solar-term patches (JINGZHE, MANGZHONG,
+ *   BAILU, DAXUE, all recurring-window limiteds) and four more stickers
+ *   (SKIP, DUMBBELL, BARBELL, MEDBALL). Countable total 42 -> 50.
+ * - Revised 2026-12-26 (second independent review, owner-approved):
+ *   QUEST removed from the catalogue entirely (no product surface ever
+ *   shipped for it, and its detail page had no artwork). The countable
+ *   total is 42: the ARCHAEOLOGY placeholder stays listed for its
+ *   detail page but, being judgeable:false, sits outside the count in
+ *   judge.ts; its real form is the excavated arch- medals, which are
+ *   not counted either.
  */
 
 export type MetricKey =
@@ -156,6 +167,10 @@ export const SINGLE_BADGES: SingleBadge[] = [
   { kind: "single", id: "ROPES", name: "Ropes", condition: "Include battle ropes in 5 different workouts.", judgeable: true },
   { kind: "single", id: "IGNITE", name: "Ignite", condition: "Complete 20 or more sets in a single workout lasting under 60 minutes.", judgeable: true },
   { kind: "single", id: "LOADED", name: "Loaded", condition: "Lift 100 kg or more in a single set, any exercise (warmup sets do not count).", judgeable: true },
+  { kind: "single", id: "SKIP", name: "Skip", condition: "Include jump rope in 10 different workouts.", judgeable: true },
+  { kind: "single", id: "DUMBBELL", name: "Dumbbell", condition: "Log 1,000 total reps of dumbbell exercises.", judgeable: true },
+  { kind: "single", id: "BARBELL", name: "Barbell", condition: "Log 1,000 total reps of barbell exercises.", judgeable: true },
+  { kind: "single", id: "MEDBALL", name: "Medball", condition: "Include medicine ball exercises in 5 different workouts.", judgeable: true },
 ];
 
 export const LIMITED_BADGES: SingleBadge[] = [
@@ -210,6 +225,26 @@ export const LIMITED_BADGES: SingleBadge[] = [
     judgeable: true, recurringWindows: [{ start: "01-05", end: "01-07" }],
   },
   {
+    kind: "limited", id: "JINGZHE", name: "Jingzhe",
+    condition: "Train during Jingzhe, when thunder wakes the insects (Mar 5–7, any year).",
+    judgeable: true, recurringWindows: [{ start: "03-05", end: "03-07" }],
+  },
+  {
+    kind: "limited", id: "MANGZHONG", name: "Mangzhong",
+    condition: "Train during Mangzhong, the grain-in-ear rush (Jun 5–7, any year).",
+    judgeable: true, recurringWindows: [{ start: "06-05", end: "06-07" }],
+  },
+  {
+    kind: "limited", id: "BAILU", name: "Bailu",
+    condition: "Train during Bailu, when dew turns white (Sep 7–9, any year).",
+    judgeable: true, recurringWindows: [{ start: "09-07", end: "09-09" }],
+  },
+  {
+    kind: "limited", id: "DAXUE", name: "Daxue",
+    condition: "Train during Daxue, the heavy snow (Dec 7–9, any year).",
+    judgeable: true, recurringWindows: [{ start: "12-07", end: "12-09" }],
+  },
+  {
     kind: "limited", id: "LEAP_DAY", name: "Leap Day",
     condition: "Train on February 29 (any leap year).",
     judgeable: true, recurringWindows: [{ start: "02-29", end: "02-29" }],
@@ -228,7 +263,6 @@ export const LIMITED_BADGES: SingleBadge[] = [
 
 export const AI_BADGES: SingleBadge[] = [
   { kind: "ai", id: "ARCHAEOLOGY", name: "Archaeology", condition: "An AI-discovered pattern in your own history, checked by the rules engine.", judgeable: false },
-  { kind: "ai", id: "QUEST", name: "Quest", condition: "Complete a limited-time challenge generated for your level.", judgeable: false },
 ];
 
 export const CATALOG: CatalogEntry[] = [

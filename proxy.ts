@@ -9,10 +9,13 @@ import type { NextRequest } from "next/server";
  * the time the inner notFound() runs (the Next.js loading docs cover
  * this and prescribe exactly this fix: check the slug in Proxy, before
  * streaming starts, and return a 404 response). The slug list mirrors
- * lib/engine/catalog.ts (14 ladder families, 30 single medals after
- * the 2026-12-26 wave-2 texture additions).
+ * lib/engine/catalog.ts (14 ladder families, 29 single/limited/AI
+ * entries after the 2026-12-26 wave-2 texture additions and the QUEST
+ * removal).
  * Excavated medals carry user-specific arch- ids and pass through to
  * the page, whose own notFound() still guards them at content level.
+ * QUEST was removed from the catalogue on 2026-12-26, so its slug is
+ * gone here too and /badge/quest now 404s like any unknown slug.
  */
 const KNOWN_SLUGS = new Set([
   "days", "sessions", "streak", "volume", "hours", "sets", "reps", "pr",
@@ -20,9 +23,11 @@ const KNOWN_SLUGS = new Set([
   "day-one", "first-pr", "early-bird", "night-owl", "weekend-warrior",
   "perfect-week", "comeback", "marathon", "variety", "photo-finish",
   "surge", "swing", "ropes", "ignite", "loaded", "new-year-lift",
+  "skip", "dumbbell", "barbell", "medball",
   "christmas-week", "lunar-new-year", "halloween-set", "summer-solstice",
   "winter-solstice", "lichun", "dashu", "qiufen", "xiaohan", "leap-day",
-  "founding", "season", "archaeology", "quest",
+  "jingzhe", "mangzhong", "bailu", "daxue",
+  "founding", "season", "archaeology",
 ]);
 
 const NOT_FOUND_HTML = `<!DOCTYPE html>
@@ -35,7 +40,8 @@ const NOT_FOUND_HTML = `<!DOCTYPE html>
 <style>
   body { margin: 0; background: #0b0c0f; color: #f5f5f4; font-family: system-ui, sans-serif; }
   main { max-width: 640px; margin: 0 auto; padding: 0 20px; }
-  .wordmark { font-size: 22px; font-weight: 900; padding: 18px 0; border-bottom: 1px solid #26282f; }
+  .wordmark { padding: 18px 0; border-bottom: 1px solid #26282f; }
+  .wordmark img { display: block; width: 164px; height: 26px; }
   h1 { font-size: 34px; font-weight: 800; margin: 48px 0 14px; }
   p { font-size: 16px; line-height: 1.6; color: rgba(245,245,244,0.75); }
   .row { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 24px; }
@@ -45,7 +51,7 @@ const NOT_FOUND_HTML = `<!DOCTYPE html>
 </head>
 <body>
 <main>
-  <div class="wordmark">Badgevity</div>
+  <div class="wordmark"><img src="/wordmark-white.png" alt="Badgevity"></div>
   <h1>That page is not here.</h1>
   <p>The link may be old, or the medal may not exist. Your medals are where you left them.</p>
   <div class="row">

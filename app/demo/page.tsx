@@ -43,7 +43,7 @@ export default function DemoPage() {
           </a>
         </p>
       </div>
-      <CaseView data={data} />
+      <CaseView data={data} fromDemo />
       <SiteFooter />
     </main>
   );
