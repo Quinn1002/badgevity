@@ -19,7 +19,9 @@ export default function DemoPage() {
   const data = loadDemoAlbumData();
   return (
     <main className="wrap wrap-wide" style={{ paddingBottom: 8 }}>
-      <TopBar />
+      {/* R3-U2: the card below carries this page's Connect button; the
+          top bar's CTA would put a second one a screen above it. */}
+      <TopBar cta={false} />
       <div className="card" style={{ marginTop: 8 }}>
         <div
           style={{
@@ -44,7 +46,7 @@ export default function DemoPage() {
         </p>
       </div>
       <CaseView data={data} fromDemo />
-      <SiteFooter />
+      <SiteFooter demoLink={false} />
     </main>
   );
 }

@@ -14,10 +14,13 @@ import type { HevyExercise, HevySet, HevyWorkout } from "./hevy/types";
  * volume crossing 50,000 kg. Exercises use official template IDs.
  *
  * Wave-2 texture badges (2026-12-26): five conditioning sessions after
- * Christmas (see buildSchedule) light SWING, ROPES, IGNITE and the
- * XIAOHAN patch; LOADED lights on its own once the progressive
- * deadlift passes 100 kg. LICHUN, DASHU and QIUFEN stay unlit here —
- * this fictional year misses those three solar-term windows.
+ * Christmas (see buildSchedule) light SWING, ROPES and IGNITE; LOADED
+ * lights on its own once the progressive deadlift passes 100 kg.
+ * LICHUN, DASHU and QIUFEN stay unlit here — this fictional year
+ * misses those three solar-term windows. XIAOHAN stays unlit too: the
+ * conditioning block ends on 2026-12-31 (R2-7 trim, 2026-12-26), so
+ * the demo history never crosses into 2027 and no medal on the public
+ * demo carries a future earned date.
  */
 export const DEMO_CONNECTED_AT = "2026-12-22T09:00:00Z";
 
@@ -163,18 +166,25 @@ function buildSchedule(): SessionSpec[] {
   // kettlebell + ropes sessions. Every one carries swings and goblet
   // squats, so the 500th cumulative kettlebell rep lands in the fourth
   // (SWING); every one carries battle ropes, so the fifth completes
-  // ROPES; the first packs 21 sets into 45 minutes (IGNITE); the last
-  // falls inside the Xiaohan window, Jan 5-7 (XIAOHAN).
+  // ROPES; the first packs 21 sets into 45 minutes (IGNITE).
+  // R2-7 trim (2026-12-26): the block originally ran to 2027-01-06 so
+  // the last session landed in the Xiaohan window (Jan 5-7). That put
+  // January 2027 earned dates on a demo judges open in December 2026,
+  // so the whole block now sits inside 2026 (Dec 26-31) and XIAOHAN
+  // stays unlit here on purpose. Sunday Dec 27 is skipped on purpose
+  // too: a Saturday + Sunday pair would light WEEKEND_WARRIOR, which
+  // this fixture has never lit, and the trim is not meant to change
+  // any other badge (net effect: XIAOHAN off, 35 -> 34 of 50).
   const KB_SWING = "F8A0FCCA"; // Kettlebell Swing
   const KB_GOBLET = "A127DA73"; // Kettlebell Goblet Squat
   const KB_HALO = "4288G454"; // Kettlebell Halo
   const BATTLE_ROPES = "084A67CA"; // Battle Ropes
   const condDays: Array<{ date: string; dense: boolean }> = [
-    { date: "2026-12-28", dense: true },
+    { date: "2026-12-26", dense: true },
+    { date: "2026-12-28", dense: false },
+    { date: "2026-12-29", dense: false },
     { date: "2026-12-30", dense: false },
-    { date: "2027-01-02", dense: false },
-    { date: "2027-01-04", dense: false },
-    { date: "2027-01-06", dense: false },
+    { date: "2026-12-31", dense: false },
   ];
   for (const { date, dense } of condDays) {
     const exercises: HevyExercise[] = [

@@ -86,6 +86,10 @@ async function LandingContent({
       : null;
 
   const duel = duels[0] ?? null;
+  // R3-C1: whenever this page is showing the demo lifter (anyone not
+  // connected), the Proof and Duel cards say so on the card itself —
+  // the count section's disclosure no longer has to speak for them.
+  const isDemo = data.source === "demo";
 
   return (
     <main className="wrap">
@@ -96,15 +100,15 @@ async function LandingContent({
       <section style={{ padding: "36px 0 8px" }}>
         <h1 className="hero-title">Beat the lifter you were last season.</h1>
         <p className="lede" style={{ marginTop: 16 }}>
-          Badgevity reads your Hevy history and casts it into medals, then
-          pins them back onto your workouts, with your permission.
+          Badgevity reads your Hevy history and casts it into medals, and
+          lets you pin them back onto the workouts that earned them.
         </p>
         <div className="badge-row">
-          <BadgeImage src={ladderImage("STREAK", 52)} alt="Streak 52 WK medal" size={132} />
-          <BadgeImage src={singleImage("DAY_ONE")} alt="Day One medal" size={104} />
-          <BadgeImage src={singleImage("MARATHON")} alt="Marathon Session medal" size={104} />
-          <BadgeImage src={singleImage("FOUNDING")} alt="Founding medal" size={88} />
-          <BadgeImage src={singleImage("SURGE")} alt="Surge sticker medal" size={88} />
+          <BadgeImage src={ladderImage("REPS", 100000)} alt="100000 Reps medal" size={132} />
+          <BadgeImage src={singleImage("WEEKEND_WARRIOR")} alt="Weekend Warrior medal" size={104} />
+          <BadgeImage src={singleImage("IGNITE")} alt="Ignite sticker medal" size={104} />
+          <BadgeImage src={singleImage("DUMBBELL")} alt="Dumbbell sticker medal" size={88} />
+          <BadgeImage src={singleImage("LUNAR_NEW_YEAR")} alt="Lunar New Year medal" size={88} />
         </div>
         <div style={{ marginTop: 20 }}>
           <a href="/oauth/start" className="btn">
@@ -128,8 +132,8 @@ async function LandingContent({
         <h2 className="section-title">You&rsquo;ve already earned it.</h2>
         <p className="body-text">
           Years of training are sitting in your Hevy log, uncounted. The day
-          you connect, Badgevity goes through all of it, every session, every
-          PR, every kilo, and casts what you&rsquo;ve already earned.
+          you connect, Badgevity goes through all of it and casts what
+          you&rsquo;ve already earned.
         </p>
         <p className="font-display" style={{ fontSize: 24, fontWeight: 800, marginTop: 20 }}>
           {output.earnedCount} of {output.totalCount} earned
@@ -161,7 +165,7 @@ async function LandingContent({
                   marginBottom: 6,
                 }}
               >
-                WHY YOU EARNED IT
+                {isDemo ? "FROM THE DEMO CASE" : "WHY YOU EARNED IT"}
               </div>
               <h3 className="font-display" style={{ fontSize: 20, fontWeight: 800, margin: "0 0 10px" }}>
                 {proof.name}
@@ -177,10 +181,15 @@ async function LandingContent({
               >
                 {proof.cast}
               </div>
+              {isDemo ? (
+                <p className="small" style={{ marginTop: 8 }}>
+                  A demo medal, from a fictional lifter&rsquo;s history.
+                </p>
+              ) : null}
               {proof.href ? (
                 <p style={{ marginTop: 10 }}>
                   <Link
-                    href={proof.href}
+                    href={isDemo ? `${proof.href}?from=demo` : proof.href}
                     style={{
                       color: "var(--accent)",
                       fontSize: 16,
@@ -208,7 +217,7 @@ async function LandingContent({
           can take: outlift your March self, outlast your best streak. Win, and
           the medal is cast. Lose, and it waits for next month.
         </p>
-        <DuelCard duel={duel} />
+        <DuelCard duel={duel} demoNote={isDemo} />
         {!duel ? (
           <p className="small" style={{ marginTop: 10 }}>
             A duel needs a past worth beating. It unlocks once your history
@@ -266,9 +275,8 @@ async function LandingContent({
         <p className="body-text" style={{ marginTop: 8 }}>
           Disconnect any time. Your tokens and judging cache are deleted.
         </p>
-        <p className="body-text" style={{ marginTop: 8 }}>
-          Badgevity is an independent project, not affiliated with Hevy.
-        </p>
+        {/* The independence line lives in the footer only (R3-C4): it
+            used to run here as well, twice on one page. */}
       </section>
 
       {/* Footer CTA — Hook A again */}

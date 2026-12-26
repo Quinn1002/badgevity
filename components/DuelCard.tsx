@@ -4,8 +4,17 @@ import { duelRatio, type Duel } from "./badge-assets";
 export const DUEL_EMPTY_COPY =
   "Duels unlock after 10 sessions. Your past self needs a record worth beating.";
 
-/** The Duel card, shared by the landing page and The Case. */
-export function DuelCard({ duel }: { duel?: Duel | null }) {
+/** The Duel card, shared by the landing page and The Case. On the
+ * landing page the card can be showing the demo lifter's duel to a
+ * signed-out visitor; `demoNote` labels it at the point of display
+ * (R3-C1) instead of leaving the only demo disclosure elsewhere. */
+export function DuelCard({
+  duel,
+  demoNote = false,
+}: {
+  duel?: Duel | null;
+  demoNote?: boolean;
+}) {
   if (!duel) {
     return (
       <div className="card">
@@ -46,6 +55,11 @@ export function DuelCard({ duel }: { duel?: Duel | null }) {
       {duel.deadline ? (
         <p className="small tnum" style={{ marginTop: 8 }}>
           By {formatDate(duel.deadline)}
+        </p>
+      ) : null}
+      {demoNote ? (
+        <p className="small" style={{ marginTop: 10 }}>
+          A demo duel, set from a fictional lifter&rsquo;s history.
         </p>
       ) : null}
     </div>

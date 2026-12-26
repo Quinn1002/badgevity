@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { LocalToast, useLocalToast } from "./Toast";
 
 const HOOK_EARNED = "Cast into something you can keep.";
 const HOOK_GOAL = "The next medal on the list. Go and earn it.";
@@ -41,13 +42,12 @@ export function PosterButton({
   earned?: boolean;
 }) {
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
+  // R3-U1: results report through the shared toast, like Pin it — no
+  // inline text under the button.
+  const { toast, leaving, show, dismiss } = useLocalToast();
 
   async function share() {
     setBusy(true);
-    setError(null);
-    setNotice(null);
     try {
       await document.fonts.ready;
       const canvas = document.createElement("canvas");
@@ -119,9 +119,9 @@ export function PosterButton({
       a.download = fileName;
       a.click();
       setTimeout(() => URL.revokeObjectURL(url), 10_000);
-      setNotice("Sharing isn't available here, so the poster was downloaded instead.");
+      show("success", "Sharing isn't available here, so the poster was downloaded instead.");
     } catch {
-      setError("The Poster could not be drawn. The badge artwork may still be on its way.");
+      show("error", "The Poster could not be drawn. The badge artwork may still be on its way.");
     } finally {
       setBusy(false);
     }
@@ -132,16 +132,7 @@ export function PosterButton({
       <button type="button" className="btn" onClick={share} disabled={busy}>
         {busy ? "Preparing…" : "Share the Poster"}
       </button>
-      {error ? (
-        <span className="small" style={{ display: "block", marginTop: 8 }}>
-          {error}
-        </span>
-      ) : null}
-      {notice ? (
-        <span className="small" role="status" style={{ display: "block", marginTop: 8 }}>
-          {notice}
-        </span>
-      ) : null}
+      <LocalToast toast={toast} leaving={leaving} onDismiss={dismiss} />
     </span>
   );
 }

@@ -2,6 +2,7 @@ import type { CSSProperties, ReactNode } from "react";
 import Link from "next/link";
 import { BadgeImage } from "@/components/BadgeImage";
 import { DuelCard, DUEL_EMPTY_COPY } from "@/components/DuelCard";
+import { GroupingToggle } from "@/components/GroupingToggle";
 import { RevealAnimator } from "@/components/RevealAnimator";
 import type { AlbumData } from "@/lib/data";
 import { formatNum } from "@/lib/format";
@@ -25,6 +26,13 @@ import {
  * fictional lifter's, publicly browsable). Faces listed in
  * data.newlyEarnedKeys render as grey blanks (.reveal-pending) and are lit
  * up by RevealAnimator — the reveal layer.
+ *
+ * The medal shelves carry a grouping switch (GroupingToggle): By type
+ * (Milestones / Special / Seasonal) or By material (Shields / Enamel /
+ * Sticker / Embroidery / Illustration, per the badge-assets registry; the
+ * Total Volume object line forms its own group under its form name).
+ * Every medal appears exactly once in each arrangement; From Your
+ * History and The Duel sit outside the switch.
  */
 export function CaseView({
   data,
@@ -52,8 +60,145 @@ export function CaseView({
   const excavated = excavatedOf(data);
   const duels = duelsOf(data);
 
+  const ladderTile = (r: LadderResult) => {
+    const earned = r.earnedTierIndex >= 0;
+    const tier = earned
+      ? r.family.tiers[r.earnedTierIndex]
+      : (r.next ? r.family.tiers[r.earnedTierIndex + 1] : r.family.tiers[0]);
+    const revealKey = earned
+      ? `ladder:${r.family.id}@${r.earnedTierIndex}`
+      : null;
+    return (
+      <Link key={r.family.id} href={`/badge/${r.family.id.toLowerCase()}${ctx}`} aria-label={earned ? undefined : `${r.family.name} ${tier.label}, not yet earned`}>
+        <RevealWrap revealKey={revealKey} isNew={revealKey !== null && newly.has(revealKey)} maskSrc={ladderImage(r.family.id, tier.value)}>
+          <BadgeImage
+            src={ladderImageFor(r.family.id, tier.value, earned)}
+            alt={earned ? `${r.family.name} ${tier.label}` : `${r.family.name} ${tier.label}, not yet earned`}
+            earned={earned}
+            size={110}
+          />
+        </RevealWrap>
+        <div className="shelf-caption">
+          <span className="shelf-name">{r.family.name}</span>
+          {earned ? (
+            <span className="shelf-value">
+              {formatNum(r.current)} {unitLabel(r.family.unit, r.current)}
+            </span>
+          ) : r.next ? (
+            <span className="shelf-value">
+              {formatNum(r.current)} of {formatNum(r.next.value)}{" "}
+              {unitLabel(r.family.unit, r.next.value)}
+            </span>
+          ) : null}
+        </div>
+      </Link>
+    );
+  };
+
+  const singleTile = (r: SingleResult) => {
+    const revealKey = r.earned ? `single:${r.badge.id}` : null;
+    return (
+      <Link key={r.badge.id} href={`/badge/${slugify(r.badge.id)}${ctx}`} aria-label={r.earned ? undefined : `${r.badge.name}, not yet earned`}>
+        <RevealWrap revealKey={revealKey} isNew={revealKey !== null && newly.has(revealKey)} maskSrc={isShapedSingle(r.badge.id) ? singleImage(r.badge.id) : undefined} material={singleMaterial(r.badge.id)}>
+          <BadgeImage
+            src={singleImage(r.badge.id)}
+            alt={r.earned ? r.badge.name : `${r.badge.name}, not yet earned`}
+            earned={r.earned}
+            size={110}
+          />
+        </RevealWrap>
+        <div className="shelf-caption">
+          <span className="shelf-name">{r.badge.name}</span>
+        </div>
+      </Link>
+    );
+  };
+
+  const typeView = (
+    <>
+      <section style={{ marginTop: 36 }}>
+        <h2 className="shelf-title">Milestones</h2>
+        <div className="shelf-grid">{ladders.map(ladderTile)}</div>
+      </section>
+      <section style={{ marginTop: 40 }}>
+        <h2 className="shelf-title">Special</h2>
+        <div className="shelf-grid">{oneOffs.map(singleTile)}</div>
+      </section>
+      {seasonal.length > 0 ? (
+        <section style={{ marginTop: 40 }}>
+          <h2 className="shelf-title">Seasonal</h2>
+          <div className="shelf-grid shelf-grid-seasonal">{seasonal.map(singleTile)}</div>
+        </section>
+      ) : null}
+    </>
+  );
+
+  const allSingles = [...oneOffs, ...seasonal];
+  const materialGroups: { title: string; tiles: ReactNode[] }[] = [
+    {
+      title: "Shields",
+      tiles: ladders.filter((r) => r.family.id !== "VOLUME").map(ladderTile),
+    },
+    {
+      title: "Enamel",
+      tiles: allSingles.filter((r) => singleMaterial(r.badge.id) === "enamel").map(singleTile),
+    },
+    {
+      title: "Sticker",
+      tiles: allSingles.filter((r) => singleMaterial(r.badge.id) === "sticker").map(singleTile),
+    },
+    {
+      title: "Embroidery",
+      tiles: allSingles.filter((r) => singleMaterial(r.badge.id) === "embroidery").map(singleTile),
+    },
+    {
+      title: "Illustration",
+      tiles: ladders.filter((r) => r.family.id === "VOLUME").map(ladderTile),
+    },
+  ];
+  const materialView = (
+    <>
+      {materialGroups
+        .filter((g) => g.tiles.length > 0)
+        .map((g, i) => (
+          <section key={g.title} style={{ marginTop: i === 0 ? 36 : 40 }}>
+            <h2 className="shelf-title">{g.title}</h2>
+            <div className="shelf-grid">{g.tiles}</div>
+          </section>
+        ))}
+    </>
+  );
+
   return (
     <>
+      {/* R3-U3: /album without a connection renders this same demo
+          fixture (the honest fallback), but unlike /demo it used to
+          disclose that only in two faint lines under the username.
+          Give it the /demo page's disclosure, as a banner, up top. */}
+      {source === "demo" && !fromDemo ? (
+        <div className="card" style={{ marginTop: 8, marginBottom: 4 }}>
+          <div
+            style={{
+              fontSize: 12,
+              letterSpacing: 2,
+              color: "var(--muted)",
+              marginBottom: 6,
+            }}
+          >
+            DEMO
+          </div>
+          <p style={{ fontSize: 16, lineHeight: 1.6 }}>
+            You are looking at a demo lifter&rsquo;s medals, earned from
+            an invented history so you can see the finished thing. The
+            counting is exactly what your Hevy log would get.
+          </p>
+          <p style={{ marginTop: 14 }}>
+            <a href="/oauth/start" className="btn btn-small">
+              Connect Hevy, see yours
+            </a>
+          </p>
+        </div>
+      ) : null}
       <header style={{ padding: "10px 0 8px" }}>
         <div className="small">@{username}</div>
         {source === "demo" ? (
@@ -93,95 +238,7 @@ export function CaseView({
         ) : null}
       </header>
 
-      <section style={{ marginTop: 36 }}>
-        <h2 className="shelf-title">Milestones</h2>
-        <div className="shelf-grid">
-          {ladders.map((r) => {
-            const earned = r.earnedTierIndex >= 0;
-            const tier = earned
-              ? r.family.tiers[r.earnedTierIndex]
-              : (r.next ? r.family.tiers[r.earnedTierIndex + 1] : r.family.tiers[0]);
-            const revealKey = earned
-              ? `ladder:${r.family.id}@${r.earnedTierIndex}`
-              : null;
-            return (
-              <Link key={r.family.id} href={`/badge/${r.family.id.toLowerCase()}${ctx}`} aria-label={earned ? undefined : `${r.family.name} ${tier.label}, not yet earned`}>
-                <RevealWrap revealKey={revealKey} isNew={revealKey !== null && newly.has(revealKey)} maskSrc={ladderImage(r.family.id, tier.value)}>
-                  <BadgeImage
-                    src={ladderImageFor(r.family.id, tier.value, earned)}
-                    alt={earned ? `${r.family.name} ${tier.label}` : `${r.family.name} ${tier.label}, not yet earned`}
-                    earned={earned}
-                    size={110}
-                  />
-                </RevealWrap>
-                <div className="shelf-caption">
-                  <span className="shelf-name">{r.family.name}</span>
-                  {earned ? (
-                    <span className="shelf-value">
-                      {formatNum(r.current)} {unitLabel(r.family.unit, r.current)}
-                    </span>
-                  ) : r.next ? (
-                    <span className="shelf-value">
-                      {formatNum(r.current)} of {formatNum(r.next.value)}{" "}
-                      {unitLabel(r.family.unit, r.next.value)}
-                    </span>
-                  ) : null}
-                </div>
-              </Link>
-            );
-          })}
-        </div>
-      </section>
-
-      <section style={{ marginTop: 40 }}>
-        <h2 className="shelf-title">Special</h2>
-        <div className="shelf-grid">
-          {oneOffs.map((r) => {
-            const revealKey = r.earned ? `single:${r.badge.id}` : null;
-            return (
-              <Link key={r.badge.id} href={`/badge/${slugify(r.badge.id)}${ctx}`} aria-label={r.earned ? undefined : `${r.badge.name}, not yet earned`}>
-                <RevealWrap revealKey={revealKey} isNew={revealKey !== null && newly.has(revealKey)} maskSrc={isShapedSingle(r.badge.id) ? singleImage(r.badge.id) : undefined} material={singleMaterial(r.badge.id)}>
-                  <BadgeImage
-                    src={singleImage(r.badge.id)}
-                    alt={r.earned ? r.badge.name : `${r.badge.name}, not yet earned`}
-                    earned={r.earned}
-                    size={110}
-                  />
-                </RevealWrap>
-                <div className="shelf-caption">
-                  <span className="shelf-name">{r.badge.name}</span>
-                </div>
-              </Link>
-            );
-          })}
-        </div>
-      </section>
-
-      {seasonal.length > 0 ? (
-        <section style={{ marginTop: 40 }}>
-          <h2 className="shelf-title">Seasonal</h2>
-          <div className="shelf-grid shelf-grid-seasonal">
-            {seasonal.map((r) => {
-              const revealKey = r.earned ? `single:${r.badge.id}` : null;
-              return (
-                <Link key={r.badge.id} href={`/badge/${slugify(r.badge.id)}${ctx}`} aria-label={r.earned ? undefined : `${r.badge.name}, not yet earned`}>
-                  <RevealWrap revealKey={revealKey} isNew={revealKey !== null && newly.has(revealKey)} maskSrc={isShapedSingle(r.badge.id) ? singleImage(r.badge.id) : undefined} material={singleMaterial(r.badge.id)}>
-                    <BadgeImage
-                      src={singleImage(r.badge.id)}
-                      alt={r.earned ? r.badge.name : `${r.badge.name}, not yet earned`}
-                      earned={r.earned}
-                      size={110}
-                    />
-                  </RevealWrap>
-                  <div className="shelf-caption">
-                    <span className="shelf-name">{r.badge.name}</span>
-                  </div>
-                </Link>
-              );
-            })}
-          </div>
-        </section>
-      ) : null}
+      <GroupingToggle typeView={typeView} materialView={materialView} />
 
       <section style={{ marginTop: 40 }}>
         <h2 className="shelf-title">From Your History</h2>

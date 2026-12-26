@@ -4,6 +4,7 @@ import {
   SyncFailedNotice,
 } from "@/components/AlbumNotice";
 import { CaseView } from "@/components/CaseView";
+import { AlbumLoading } from "@/components/LoadingPlaceholder";
 import { SiteFooter, TopBar } from "@/components/SiteChrome";
 import { Toast } from "@/components/Toast";
 import { loadAlbumData } from "@/lib/data";
@@ -30,7 +31,7 @@ export default function AlbumPage({
   return (
     <main className="wrap wrap-wide" style={{ paddingBottom: 8 }}>
       <TopBar cta={false} bordered settings />
-      <Suspense fallback={<p style={{ padding: "20px 0" }}>Loading…</p>}>
+      <Suspense fallback={<AlbumLoading />}>
         <AlbumContent searchParams={searchParams} />
       </Suspense>
       <Suspense fallback={null}>

@@ -15,7 +15,7 @@ const libreFranklin = Libre_Franklin({
 });
 
 const SITE_DESCRIPTION =
-  "Badgevity reads your Hevy history and casts it into medals, then pins them back onto your workouts, with your permission.";
+  "Badgevity reads your Hevy history and casts it into medals, and lets you pin them back onto the workouts that earned them.";
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://badgevity.vercel.app"),

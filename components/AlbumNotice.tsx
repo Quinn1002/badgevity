@@ -21,8 +21,8 @@ export function SessionExpiredNotice() {
       </h1>
       <p className="body-text">
         Hevy sign-ins don&rsquo;t last forever, and yours has run out.
-        Reconnect to see your medals again, they&rsquo;re counted from
-        your full Hevy history every time, so nothing is lost.
+        Reconnect to see your medals again. They are counted from your
+        full Hevy history every time, so nothing is lost.
       </p>
       <p style={{ marginTop: 18 }}>
         <a href="/oauth/start" className="btn">
@@ -52,7 +52,7 @@ export function SyncFailedNotice({ retryHref }: { retryHref: string }) {
       </h1>
       <p className="body-text">
         Badgevity couldn&rsquo;t reach Hevy just now. Your connection is
-        still saved, give it a moment and try again.
+        still saved. Give it a moment and try again.
       </p>
       <p style={{ marginTop: 18, display: "flex", gap: 12, flexWrap: "wrap" }}>
         <Link href={retryHref} className="btn">

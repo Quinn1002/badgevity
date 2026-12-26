@@ -312,8 +312,10 @@ async function main() {
     ok("J blob session create/resolve/destroy");
   }
 
-  // K. Migrating store resilience: a blob write outage must not throw —
-  // the cookie copy carries the tokens and reads still succeed.
+  // K. F1 (option A, 2026-12-26): save never writes a cookie copy.
+  // During a blob outage a save persists nothing (and must not throw);
+  // a record that already lives only in the legacy cookie stays
+  // readable through the read fallback, and delete still clears it.
   {
     const down: BlobClient = {
       async get() {
@@ -335,11 +337,14 @@ async function main() {
     const store = new MigratingTokenStore(new BlobTokenStore(down), legacy);
     const pair = makePair("RK", HOUR);
     await store.save("kate", pair); // must not throw
+    assert.equal(legacyData.has("kate"), false); // no cookie copy written
+    assert.equal(await store.get("kate"), null); // nothing persisted
+    legacyData.set("kate", pair); // pre-existing cookie-only record
     const got = await store.get("kate");
-    assert.equal(got?.refreshToken, "RK");
+    assert.equal(got?.refreshToken, "RK"); // read fallback intact
     await store.delete("kate"); // must not throw either
     assert.equal(await store.get("kate"), null);
-    ok("K migrating store survives a blob outage via the cookie copy");
+    ok("K save writes no cookie copy; legacy read fallback intact");
   }
 
   console.log(`\nAll ${passed} token/session smoke scenarios passed.`);

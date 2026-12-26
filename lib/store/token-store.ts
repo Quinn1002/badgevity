@@ -383,10 +383,13 @@ export class BlobTokenStore implements TokenStore {
  *   is migrated into the blob store on the spot (blob writes work from
  *   any server context, including RSC renders, so migration needs no
  *   special route).
- * - save: blob first (authoritative), then a best-effort cookie copy so
- *   a blob outage degrades to the old cookie behaviour instead of an
- *   outage. Cookie-write failures (RSC renders) are swallowed inside
- *   CookieTokenStore as before.
+ * - save: blob only (F1, 2026-12-26, option A). No cookie copy is
+ *   written any more, so the browser only ever holds the opaque
+ *   session id — the behaviour the privacy page (§2) and the
+ *   integration-review materials already describe. The cookie record
+ *   survives purely as a read fallback for pre-migration records:
+ *   get still consults it (and migrates a hit into the blob), and
+ *   delete still clears it.
  * - delete: tombstone in blob + cookie delete.
  */
 export class MigratingTokenStore implements TokenStore {
@@ -421,17 +424,13 @@ export class MigratingTokenStore implements TokenStore {
   }
 
   async save(userKey: string, tokens: StoredTokens): Promise<void> {
-    // A blob outage must never break connecting or refreshing: fall back
-    // to the cookie copy (the next successful read retries migration).
+    // Blob only (F1, option A): no cookie copy is written, so a blob
+    // outage surfaces as a failed save in the logs instead of silently
+    // degrading to a browser-side token record.
     try {
       await this.primary.save(userKey, tokens);
     } catch (err) {
-      console.error("Blob token save failed; cookie copy only", err);
-    }
-    try {
-      await this.legacy.save(userKey, tokens);
-    } catch (err) {
-      console.error("Legacy cookie token copy failed", err);
+      console.error("Blob token save failed", err);
     }
   }
 

@@ -155,7 +155,7 @@ export const SINGLE_BADGES: SingleBadge[] = [
   { kind: "single", id: "FIRST_PR", name: "First PR", condition: "Set your first personal record.", judgeable: true },
   { kind: "single", id: "EARLY_BIRD", name: "Early Bird", condition: "Start a workout before 07:00.", judgeable: true },
   { kind: "single", id: "NIGHT_OWL", name: "Night Owl", condition: "Start a workout at or after 23:00.", judgeable: true },
-  { kind: "single", id: "WEEKEND_WARRIOR", name: "Weekend Warrior", condition: "Train at least twice across one Saturday + Sunday.", judgeable: true },
+  { kind: "single", id: "WEEKEND_WARRIOR", name: "Weekend Warrior", condition: "Train at least twice across one Saturday and Sunday.", judgeable: true },
   { kind: "single", id: "PERFECT_WEEK", name: "Perfect Week", condition: "Train on 5 or more different days in one ISO week.", judgeable: true },
   { kind: "single", id: "COMEBACK", name: "Comeback", condition: "Return to training after a break of 30+ days.", judgeable: true },
   { kind: "single", id: "MARATHON", name: "Marathon Session", condition: "A single workout lasting 2 hours or more.", judgeable: true },
@@ -251,7 +251,7 @@ export const LIMITED_BADGES: SingleBadge[] = [
   },
   {
     kind: "limited", id: "FOUNDING", name: "Founding",
-    condition: "Connect during the Hevy Labs contest window (before Jan 16, 2027).",
+    condition: "Connect during the Hevy Labs contest window (through Jan 16, 2027).",
     judgeable: true,
   },
   {
@@ -262,7 +262,7 @@ export const LIMITED_BADGES: SingleBadge[] = [
 ];
 
 export const AI_BADGES: SingleBadge[] = [
-  { kind: "ai", id: "ARCHAEOLOGY", name: "Archaeology", condition: "An AI-discovered pattern in your own history, checked by the rules engine.", judgeable: false },
+  { kind: "ai", id: "ARCHAEOLOGY", name: "Archaeology", condition: "A pattern found in your own history, checked by the rules engine.", judgeable: false },
 ];
 
 export const CATALOG: CatalogEntry[] = [

@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { DisconnectButton } from "@/components/DisconnectButton";
+import { CardLoading } from "@/components/LoadingPlaceholder";
 import { ChevronRight, SiteFooter, TopBar } from "@/components/SiteChrome";
 import { formatDate } from "@/lib/format";
 import { getSessionUserKey } from "@/lib/session";
@@ -18,7 +19,7 @@ export default function SettingsPage() {
       <h1 className="font-display" style={{ fontSize: 30, fontWeight: 900, margin: "24px 0 24px" }}>
         Settings
       </h1>
-      <Suspense fallback={<p>Loading…</p>}>
+      <Suspense fallback={<CardLoading />}>
         <SettingsContent />
       </Suspense>
       <SiteFooter />
@@ -34,9 +35,9 @@ async function SettingsContent() {
     return (
       <>
         <div className="card">
-          <p style={{ fontSize: 16 }}>
-            Demo mode. You are browsing a demo lifter&rsquo;s medals.
-          </p>
+          {/* R3-U4: reaching Settings from the footer does not mean the
+              visitor was browsing the demo; say the plain fact. */}
+          <p style={{ fontSize: 16 }}>You are not connected.</p>
           <p className="small" style={{ marginTop: 8 }}>
             Connect Hevy to earn your own medals.
           </p>
@@ -47,7 +48,7 @@ async function SettingsContent() {
           </p>
         </div>
         <p className="body-text" style={{ marginTop: 24 }}>
-          Nothing of yours is stored while you browse the demo.
+          Nothing of yours is stored while you are not connected.
         </p>
       </>
     );

@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { formatDate } from "@/lib/format";
 import { BadgeImage } from "./BadgeImage";
+import { LocalToast, useLocalToast } from "./Toast";
 
 export interface AttachWorkout {
   id: string;
@@ -16,7 +17,7 @@ type Phase =
   | { kind: "done"; demo: boolean }
   | { kind: "error"; message: string };
 
-const TOAST_LEAVE_MS = 300;
+const SHEET_LEAVE_MS = 290;
 
 /**
  * Pin it, as a bottom sheet (directive 2026-12-25): the whole flow —
@@ -36,22 +37,23 @@ export function PinSheet({
   workouts: AttachWorkout[];
 }) {
   const [open, setOpen] = useState(false);
+  const [closing, setClosing] = useState(false);
   const [workoutId, setWorkoutId] = useState(workouts[0]?.id ?? "");
   const [phase, setPhase] = useState<Phase>({ kind: "idle" });
-  const [toast, setToast] = useState<string | null>(null);
-  const [toastLeaving, setToastLeaving] = useState(false);
-  const toastTimers = useRef<ReturnType<typeof setTimeout>[]>([]);
+  const { toast, leaving, show, dismiss } = useLocalToast();
   const sheetRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
+  const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const selected = workouts.find((w) => w.id === workoutId) ?? workouts[0];
+  const requestCloseRef = useRef<() => void>(() => {});
 
   // Q13: focus moves into the sheet on open, Tab stays inside it, and
   // closing returns focus to the Pin it button that opened it.
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setOpen(false);
+      if (e.key === "Escape") requestCloseRef.current();
       if (e.key === "Tab" && sheetRef.current) {
         const focusables = sheetRef.current.querySelectorAll<HTMLElement>(
           'button:not([disabled]), select, a[href], [tabindex]:not([tabindex="-1"])',
@@ -80,28 +82,32 @@ export function PinSheet({
     };
   }, [open ]);
 
-  useEffect(() => () => toastTimers.current.forEach(clearTimeout), []);
+  useEffect(
+    () => () => {
+      if (closeTimer.current) clearTimeout(closeTimer.current);
+    },
+    [],
+  );
 
-  function showToast(message: string) {
-    toastTimers.current.forEach(clearTimeout);
-    setToastLeaving(false);
-    setToast(message);
-    toastTimers.current = [
-      setTimeout(() => setToastLeaving(true), 6000),
-      setTimeout(() => setToast(null), 6000 + TOAST_LEAVE_MS),
-    ];
-  }
-
+  // R3-M3: closing plays the sheet's exit animation before unmount, the
+  // same in/out pairing the toast has always had.
   function close() {
+    if (closing) return;
     if (phase.kind === "done") {
-      showToast(
+      show(
+        "success",
         phase.demo
-          ? `Demo pin, ${badgeName} would be added to '${selected?.title}'.`
+          ? `Demo pin. ${badgeName} would be added to '${selected?.title}'.`
           : `${badgeName} was pinned to '${selected?.title}'.`,
       );
     }
-    setOpen(false);
+    setClosing(true);
+    closeTimer.current = setTimeout(() => {
+      setOpen(false);
+      setClosing(false);
+    }, SHEET_LEAVE_MS);
   }
+  requestCloseRef.current = close;
 
   async function pin() {
     if (!selected) return;
@@ -118,13 +124,13 @@ export function PinSheet({
       if (!res.ok || !body?.ok) {
         setPhase({
           kind: "error",
-          message: body?.error ?? "Pinning failed, please try again.",
+          message: body?.error ?? "Pinning failed. Please try again.",
         });
         return;
       }
       setPhase({ kind: "done", demo: Boolean(body.demo) });
     } catch {
-      setPhase({ kind: "error", message: "Pinning failed, please try again." });
+      setPhase({ kind: "error", message: "Pinning failed. Please try again." });
     }
   }
 
@@ -136,8 +142,8 @@ export function PinSheet({
 
       {open ? (
         <>
-          <div className="sheet-backdrop" onClick={close} aria-hidden="true" />
-          <div ref={sheetRef} className="sheet" role="dialog" aria-modal="true" aria-label={`Pin ${badgeName} to a workout`}>
+          <div className={`sheet-backdrop${closing ? " closing" : ""}`} onClick={close} aria-hidden="true" />
+          <div ref={sheetRef} className={`sheet${closing ? " closing" : ""}`} role="dialog" aria-modal="true" aria-label={`Pin ${badgeName} to a workout`}>
             <div className="sheet-handle" aria-hidden="true" />
             <div className="sheet-head">
               <h2 className="font-display" style={{ fontSize: 22, fontWeight: 800, margin: 0 }}>
@@ -258,24 +264,7 @@ export function PinSheet({
         </>
       ) : null}
 
-      {toast ? (
-        <div className={`toast success${toastLeaving ? " leaving" : ""}`} role="status">
-          <span className="toast-dot" aria-hidden="true" />
-          <span>{toast}</span>
-          <button
-            type="button"
-            className="toast-close"
-            aria-label="Dismiss"
-            onClick={() => {
-              toastTimers.current.forEach(clearTimeout);
-              setToastLeaving(true);
-              setTimeout(() => setToast(null), TOAST_LEAVE_MS);
-            }}
-          >
-            ×
-          </button>
-        </div>
-      ) : null}
+      <LocalToast toast={toast} leaving={leaving} onDismiss={dismiss} />
     </>
   );
 }

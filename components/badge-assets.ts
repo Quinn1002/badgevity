@@ -75,7 +75,7 @@ export function slugify(id: string): string {
  * batch replaces artwork under existing filenames. Server-side file reads
  * must strip the query first (see assetFilePath).
  */
-export const BADGE_ASSET_VERSION = "20261226-13";
+export const BADGE_ASSET_VERSION = "20261226-14";
 
 export function assetFilePath(src: string): string {
   return src.split("?")[0].replace(/^\//, "");
@@ -325,6 +325,11 @@ const SINGLE_MATERIALS: Record<string, SingleMaterial> = {
   mangzhong: "embroidery",
   bailu: "embroidery",
   daxue: "embroidery",
+  // 2026-12-26: the Lunar New Year lantern was reworked as an
+  // embroidered die-cut patch (owner-approved candidate); the enamel
+  // original is archived under files/badge-assets/
+  // lunar-embroidery-2026-12-26/archive-enamel/.
+  "lunar-new-year": "embroidery",
 };
 
 /** Accepts an engine badge id (SURGE) or a slug (surge). */

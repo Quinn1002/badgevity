@@ -8,6 +8,7 @@ import {
 } from "@/components/AlbumNotice";
 import { BadgeImage, ObjectFace } from "@/components/BadgeImage";
 import { HeroCoin } from "@/components/HeroCoin";
+import { DetailLoading } from "@/components/LoadingPlaceholder";
 import { PinSheet, type AttachWorkout } from "@/components/PinSheet";
 import { PosterButton } from "@/components/PosterButton";
 import { TopBar } from "@/components/SiteChrome";
@@ -113,7 +114,7 @@ export default function BadgeDetailPage({
       >
         <DetailTopBar searchParams={searchParams} />
       </Suspense>
-      <Suspense fallback={<p style={{ padding: "20px 0" }}>Loading…</p>}>
+      <Suspense fallback={<DetailLoading />}>
         <BadgeDetail params={params} searchParams={searchParams} />
       </Suspense>
       <Suspense fallback={null}>
@@ -437,7 +438,7 @@ function LadderDetail({
             <Link
               key={t.label}
               href={`/badge/${family.id.toLowerCase()}?tier=${i}${demoCtx ? "&from=demo" : ""}`}
-              className={`tier-chip${i === viewIdx ? " current" : ""}`}
+              className={`tier-chip${i === viewIdx ? " current" : ""}${i === viewIdx && i === family.tiers.length - 1 ? " gold-focus" : ""}`}
               aria-current={i === viewIdx ? "true" : undefined}
             >
               <span className="tier-face">

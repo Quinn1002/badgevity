@@ -50,7 +50,18 @@ export async function GET(request: Request) {
     if (userKey !== provisionalKey) {
       const { getTokenStore } = await import("@/lib/store/token-store");
       const store = getTokenStore();
-      await store.save(userKey, stored);
+      // A reconnect must not reset connectedAt: FOUNDING is judged
+      // against the first connection (lib/engine/judge.ts), so when a
+      // record already exists under this user key, keep the earlier
+      // connectedAt. Without this, anyone whose refresh token died and
+      // who reconnected after the contest window closed would lose
+      // FOUNDING for good, even if they first connected in time.
+      const previous = await store.get(userKey);
+      const toSave =
+        previous && previous.connectedAt < stored.connectedAt
+          ? { ...stored, connectedAt: previous.connectedAt }
+          : stored;
+      await store.save(userKey, toSave);
       await store.delete(provisionalKey);
     }
 

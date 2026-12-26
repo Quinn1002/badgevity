@@ -96,12 +96,14 @@ export function ChevronRight() {
   );
 }
 
-export function SiteFooter() {
+export function SiteFooter({ demoLink = true }: { demoLink?: boolean }) {
   return (
     <footer className="footer">
       <div className="footer-links">
         <Link href="/album">Your Medals</Link>
-        <Link href="/demo">Demo Case</Link>
+        {/* R3-N3: on /demo itself the Demo Case link points at the page
+            the visitor is already on; the page passes demoLink={false}. */}
+        {demoLink ? <Link href="/demo">Demo Case</Link> : null}
         <Link href="/settings">Settings</Link>
         <Link href="/privacy">Privacy</Link>
         <Link href="/terms">Terms</Link>
