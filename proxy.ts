@@ -9,7 +9,8 @@ import type { NextRequest } from "next/server";
  * the time the inner notFound() runs (the Next.js loading docs cover
  * this and prescribe exactly this fix: check the slug in Proxy, before
  * streaming starts, and return a 404 response). The slug list mirrors
- * lib/engine/catalog.ts (14 ladder families, 22 single medals).
+ * lib/engine/catalog.ts (14 ladder families, 30 single medals after
+ * the 2026-12-26 wave-2 texture additions).
  * Excavated medals carry user-specific arch- ids and pass through to
  * the page, whose own notFound() still guards them at content level.
  */
@@ -18,8 +19,9 @@ const KNOWN_SLUGS = new Set([
   "bench", "squat", "deadlift", "club", "explorer", "coverage",
   "day-one", "first-pr", "early-bird", "night-owl", "weekend-warrior",
   "perfect-week", "comeback", "marathon", "variety", "photo-finish",
-  "surge", "new-year-lift", "christmas-week", "lunar-new-year",
-  "halloween-set", "summer-solstice", "winter-solstice", "leap-day",
+  "surge", "swing", "ropes", "ignite", "loaded", "new-year-lift",
+  "christmas-week", "lunar-new-year", "halloween-set", "summer-solstice",
+  "winter-solstice", "lichun", "dashu", "qiufen", "xiaohan", "leap-day",
   "founding", "season", "archaeology", "quest",
 ]);
 

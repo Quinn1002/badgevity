@@ -75,7 +75,7 @@ export function slugify(id: string): string {
  * batch replaces artwork under existing filenames. Server-side file reads
  * must strip the query first (see assetFilePath).
  */
-export const BADGE_ASSET_VERSION = "20261226-7";
+export const BADGE_ASSET_VERSION = "20261226-9";
 
 export function assetFilePath(src: string): string {
   return src.split("?")[0].replace(/^\//, "");
@@ -100,7 +100,13 @@ export function ladderImage(familyId: string, tierValue: number): string {
 export const OBJECT_LADDER_SCALE: Record<string, number> = {
   "volume-1000": 1.59,
   "volume-10000": 1.4,
-  "volume-50000": 1.26,
+  // 2026-12-26 (17:02): the tank reads wide and flat, so its bottleneck
+  // is height share, not width. Raised 1.26 -> 1.45, the largest factor
+  // whose ink stays inside the shelf grid's column gaps at every
+  // breakpoint (ink width 0.762 * 1.45 = 1.105 of the cell, about 5% of
+  // transparent-canvas overflow per side, inside the 18-32px gaps;
+  // ink height 0.274 * 1.45 = 0.397, far clear of the caption).
+  "volume-50000": 1.45,
   "volume-100000": 1.14,
   "volume-500000": 1.05,
   "volume-1000000": 1.31,
@@ -150,11 +156,51 @@ export const SHAPED_SINGLE_SLUGS = new Set([
   // and surge is a die-cut vinyl sticker.
   "photo-finish",
   "surge",
+  // Wave-2 stickers (2026-12-26): die-cut silhouettes like surge.
+  // loaded is a full-canvas round plate, so it stays on the round
+  // treatment; the four embroidered solar-term patches are full-bleed
+  // round discs like winter-solstice, also not shaped.
+  "swing",
+  "ropes",
+  "ignite",
 ]);
 
 /** Accepts an engine badge id (FIRST_PR) or a slug (first-pr). */
 export function isShapedSingle(id: string): boolean {
   return SHAPED_SINGLE_SLUGS.has(slugify(id));
+}
+
+/**
+ * Non-metal materials among the singles (directive 2026-12-25: motion
+ * follows the material, and a texture material never borrows another
+ * material's flourish). Stickers are die-cut vinyl (peel, no glint);
+ * embroidered patches get the plainest treatment of all: a tap just
+ * presses the patch a little, matte, with no gloss sweep and no added
+ * graphic element (an earlier stitch-ring flourish was built for them
+ * and rejected in review as fussy, 2026-12-26; the shine they shipped
+ * with before that was caught in the same review). Everything not
+ * listed here is enamel. The hero flourish (HeroCoin) and the grid
+ * reveal (RevealAnimator) both read this registry, so a future texture
+ * badge registers in exactly one place.
+ */
+export type SingleMaterial = "enamel" | "sticker" | "embroidery";
+
+const SINGLE_MATERIALS: Record<string, SingleMaterial> = {
+  surge: "sticker",
+  swing: "sticker",
+  ropes: "sticker",
+  ignite: "sticker",
+  loaded: "sticker",
+  "winter-solstice": "embroidery",
+  lichun: "embroidery",
+  dashu: "embroidery",
+  qiufen: "embroidery",
+  xiaohan: "embroidery",
+};
+
+/** Accepts an engine badge id (SURGE) or a slug (surge). */
+export function singleMaterial(id: string): SingleMaterial {
+  return SINGLE_MATERIALS[slugify(id)] ?? "enamel";
 }
 
 /**

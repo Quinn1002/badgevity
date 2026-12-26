@@ -29,6 +29,11 @@ import { ladderDisplayScale } from "./badge-assets";
  * sticker material (SURGE, 2026-12-26) gets no glint at all — a tap
  * peels its bottom-right corner up a few degrees and settles it back,
  * with a fold shade across the lifted corner instead of a gloss band.
+ * The embroidery material (the solar-term patches, 2026-12-26) is
+ * cloth, not metal, and gets the plainest flourish of all: no gloss
+ * band, no tilt, no added graphic element — a tap just presses the
+ * patch a little and lets it settle, matte. (A stitch-ring flourish
+ * was built for it first and rejected in review as fussy.)
  */
 export function HeroCoin({
   src,
@@ -42,7 +47,7 @@ export function HeroCoin({
   alt: string;
   earned?: boolean;
   size?: number;
-  material?: "metal" | "enamel" | "sticker";
+  material?: "metal" | "enamel" | "sticker" | "embroidery";
   /** Die-cut silhouette face (v2 shaped singles): no circular clip; the
    *  gloss layer is masked by the artwork's own alpha via --badge-mask. */
   shaped?: boolean;
@@ -81,9 +86,13 @@ export function HeroCoin({
     <button
       ref={btnRef}
       type="button"
-      className={`hero-coin${material === "enamel" ? " hero-coin-enamel" : ""}${material === "sticker" ? " hero-coin-sticker" : ""}${shaped ? " hero-coin-shaped" : ""}`}
+      className={`hero-coin${material === "enamel" ? " hero-coin-enamel" : ""}${material === "sticker" ? " hero-coin-sticker" : ""}${material === "embroidery" ? " hero-coin-embroidery" : ""}${shaped ? " hero-coin-shaped" : ""}`}
       aria-label={
-        material === "sticker" ? `${alt}, tap to lift the corner` : `${alt}, tap to replay the shine`
+        material === "sticker"
+          ? `${alt}, tap to lift the corner`
+          : material === "embroidery"
+            ? `${alt}, tap to replay`
+            : `${alt}, tap to replay the shine`
       }
       onPointerDown={(e) => {
         downAt.current = { x: e.clientX, y: e.clientY };
@@ -122,7 +131,9 @@ export function HeroCoin({
             ? "hero-coin-inner hero-coin-enamel"
             : material === "sticker"
               ? "hero-coin-inner hero-coin-sticker"
-              : "hero-coin-inner"
+              : material === "embroidery"
+                ? "hero-coin-inner hero-coin-embroidery"
+                : "hero-coin-inner"
         }
       >
         <span
@@ -140,7 +151,9 @@ export function HeroCoin({
             size={Math.round(size * ladderDisplayScale(src))}
             boost={false}
           />
-          <span className="hero-coin-gloss" aria-hidden="true" />
+          {material === "embroidery" ? null : (
+            <span className="hero-coin-gloss" aria-hidden="true" />
+          )}
         </span>
       </span>
     </button>

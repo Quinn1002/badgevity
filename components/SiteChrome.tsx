@@ -20,8 +20,15 @@ export function TopBar({
   return (
     <header className={bordered ? "topbar-bordered" : undefined}>
       <div className="topbar">
-        <Link href="/" className="wordmark">
-          Badgevity
+        <Link href="/" className="wordmark" aria-label="Badgevity">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="/wordmark-white.png"
+            alt="Badgevity"
+            className="wordmark-img"
+            width={164}
+            height={26}
+          />
         </Link>
         <div className="topbar-right">
           {settings ? (

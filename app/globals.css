@@ -77,11 +77,17 @@ img {
 }
 
 .wordmark {
-  font-family: var(--font-display), var(--font-ui), sans-serif;
-  font-weight: 900;
-  font-size: 22px;
-  letter-spacing: -0.02em;
-  color: var(--text);
+  display: inline-flex;
+  align-items: center;
+}
+
+/* FB2 original wordmark artwork (decided 2026-12-26): white version on
+   the dark bar, letterforms untouched. Aspect 1980x313, so 26px tall
+   renders 164px wide; readability verified at the 32px tier. */
+.wordmark-img {
+  display: block;
+  height: 26px;
+  width: auto;
 }
 
 .btn {
@@ -378,7 +384,10 @@ select.workout-select {
    The server marks freshly earned faces with .reveal-pending (grey, like an
    uncast blank); RevealAnimator swaps in .reveal-play one at a time,
    plus a material class: metal ladder coins get pop + ring + gloss,
-   enamel singles get slower colour + a wide glaze sweep only.
+   enamel singles get slower colour + a wide glaze sweep only, and the
+   texture singles get their own reveal with no sweep at all (the
+   sticker breathes a fold shade once; the embroidered patch gets the
+   colour restore alone, no element of its own).
    Only transform / opacity / filter animate. No ambient loops. */
 .reveal-wrap {
   position: relative;
@@ -414,7 +423,10 @@ select.workout-select {
 }
 
 /* Fallback for a reveal with no material class: colour only. */
-.reveal-play:not(.reveal-metal):not(.reveal-enamel) img {
+.reveal-play:not(.reveal-metal):not(.reveal-enamel):not(.reveal-sticker):not(
+    .reveal-embroidery
+  )
+  img {
   animation: reveal-color 1s ease-out both;
 }
 
@@ -453,6 +465,50 @@ select.workout-select {
   filter: blur(14px);
   transform: rotate(18deg) translateX(-220%);
   animation: reveal-gloss-enamel 1.6s ease-out 0.25s both;
+}
+
+/* Sticker reveal (SURGE): vinyl gets no glaze sweep either. The colour
+   restore runs a touch faster, and the fold shade (the same corner
+   gradient as the hero peel) breathes once across the bottom-right
+   corner, as if the corner lifted and settled. */
+.reveal-play.reveal-sticker img {
+  animation: reveal-color 1.2s ease-out both;
+}
+
+.reveal-sticker-shade {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    315deg,
+    rgba(0, 0, 0, 0.38) 0%,
+    rgba(0, 0, 0, 0.1) 26%,
+    rgba(0, 0, 0, 0) 46%
+  );
+  opacity: 0;
+  pointer-events: none;
+}
+
+.reveal-play.reveal-sticker .reveal-sticker-shade {
+  animation: reveal-sticker-shade 1.3s ease both;
+}
+
+@keyframes reveal-sticker-shade {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  40%,
+  60% {
+    opacity: 1;
+  }
+}
+
+/* Embroidery reveal (the solar-term patches): no gloss element and no
+   added graphic element at all — the colour restore alone, at the
+   enamel pace. A stitch-ring flourish was built for this reveal and
+   rejected in review as fussy (2026-12-26); plainest wins. */
+.reveal-play.reveal-embroidery img {
+  animation: reveal-color 1.5s ease-out both;
 }
 
 /* Die-cut shaped faces in the grid: no circular clip on the wrap or the
@@ -542,11 +598,14 @@ select.workout-select {
   .reveal-play img,
   .reveal-play.reveal-metal img,
   .reveal-play.reveal-enamel img,
+  .reveal-play.reveal-sticker img,
+  .reveal-play.reveal-embroidery img,
   .reveal-play::before,
   .reveal-play.reveal-metal::before,
   .reveal-play .reveal-fx::before,
   .reveal-play.reveal-metal .reveal-fx::before,
-  .reveal-play.reveal-enamel .reveal-fx::before {
+  .reveal-play.reveal-enamel .reveal-fx::before,
+  .reveal-play.reveal-sticker .reveal-sticker-shade {
     animation: none;
   }
 }
@@ -874,6 +933,32 @@ select.workout-select {
   }
 }
 
+/* Embroidery hero (the solar-term patches, 2026-12-26): cloth, not
+   metal, and the plainest flourish on the shelf. The gloss element is
+   not rendered at all for this material, and nothing replaces it: a
+   tap just presses the patch a little — a small matte dip and settle,
+   transform only, no tilt, no light play, no added element. (A
+   stitch-ring flourish was built for it first and rejected in review
+   as fussy.) The embroidery class sits on both the button and the
+   inner layer, so both selector shapes match (same pattern as enamel
+   and sticker). */
+.hero-coin-embroidery.hero-coin-playing .hero-coin-face,
+.hero-coin-embroidery .hero-coin-playing .hero-coin-face {
+  animation: embroider-press 0.65s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes embroider-press {
+  0% {
+    transform: scale(1) translateY(0);
+  }
+  35% {
+    transform: scale(0.978) translateY(1.5px);
+  }
+  100% {
+    transform: scale(1) translateY(0);
+  }
+}
+
 /* Die-cut shaped hero (v2 shaped singles): the face is a silhouette, not
    a coin — no circular clip. The face itself carries the artwork's alpha
    as a mask (--badge-mask, set inline from the image src), so the gloss
@@ -979,7 +1064,9 @@ select.workout-select {
   .hero-coin-sticker.hero-coin-playing .hero-coin-face,
   .hero-coin-sticker .hero-coin-playing .hero-coin-face,
   .hero-coin-sticker.hero-coin-playing .hero-coin-gloss,
-  .hero-coin-sticker .hero-coin-playing .hero-coin-gloss {
+  .hero-coin-sticker .hero-coin-playing .hero-coin-gloss,
+  .hero-coin-embroidery.hero-coin-playing .hero-coin-face,
+  .hero-coin-embroidery .hero-coin-playing .hero-coin-face {
     animation: none;
   }
 }

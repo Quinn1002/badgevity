@@ -21,7 +21,11 @@ import {
   type UserMetrics,
 } from "./metrics";
 import { judgePRs, num, type PREvent } from "./pr";
-import { COVERAGE_EXCLUDED_MUSCLES, templateMuscle } from "./templates";
+import {
+  COVERAGE_EXCLUDED_MUSCLES,
+  TEMPLATE_INFO,
+  templateMuscle,
+} from "./templates";
 
 /**
  * Badge judging: pure function of (workouts, connection context).
@@ -433,6 +437,108 @@ function judgeSingles(
         evidence: evidenceFor(newYear, `Trained on New Year's Day, '${newYear.title}', ${formatDay(newYear.start_time)}`),
       }
     : NOT_EARNED;
+
+  // Wave-2 texture singles (2026-12-26). SWING and ROPES match on the
+  // exercise title: the payload's own title when present, else the
+  // official template table. Custom templates renamed by the user can
+  // slip past the title match — a known, accepted judging limit.
+  const titleOf = (ex: HevyWorkout["exercises"][number]) =>
+    ex.title ?? TEMPLATE_INFO[ex.exercise_template_id]?.title ?? "";
+
+  // SWING: cumulative reps over kettlebell-titled exercises reach 500.
+  {
+    let total = 0;
+    let judged: JudgedSingle = NOT_EARNED;
+    for (const w of sorted) {
+      for (const ex of w.exercises) {
+        if (!titleOf(ex).includes("Kettlebell")) continue;
+        for (const s of ex.sets) total += num(s.reps) ?? 0;
+      }
+      if (total >= 500) {
+        judged = {
+          earned: true,
+          earnedAt: w.start_time,
+          evidence: evidenceFor(
+            w,
+            `${fmtNum(total)} kettlebell reps logged, '${w.title}', ${formatDay(w.start_time)}`,
+          ),
+        };
+        break;
+      }
+    }
+    out.SWING = judged;
+  }
+
+  // ROPES: battle ropes appear in 5 different workouts.
+  {
+    const seen = new Set<string>();
+    let judged: JudgedSingle = NOT_EARNED;
+    for (const w of sorted) {
+      if (!w.exercises.some((ex) => titleOf(ex).includes("Battle Rope"))) {
+        continue;
+      }
+      seen.add(w.id);
+      if (seen.size >= 5) {
+        judged = {
+          earned: true,
+          earnedAt: w.start_time,
+          evidence: evidenceFor(
+            w,
+            `Battle ropes in 5 different workouts, '${w.title}', ${formatDay(w.start_time)}`,
+          ),
+        };
+        break;
+      }
+    }
+    out.ROPES = judged;
+  }
+
+  // IGNITE: 20 or more sets inside one workout shorter than 60 minutes.
+  const ignite = first((w) => {
+    const minutes =
+      (new Date(w.end_time).getTime() - new Date(w.start_time).getTime()) /
+      60_000;
+    if (!(minutes > 0 && minutes < 60)) return false;
+    return w.exercises.reduce((n, ex) => n + ex.sets.length, 0) >= 20;
+  });
+  out.IGNITE = ignite
+    ? {
+        earned: true,
+        earnedAt: ignite.start_time,
+        evidence: evidenceFor(
+          ignite,
+          `${ignite.exercises.reduce((n, ex) => n + ex.sets.length, 0)} sets in ${Math.round(
+            (new Date(ignite.end_time).getTime() - new Date(ignite.start_time).getTime()) / 60_000,
+          )} minutes, '${ignite.title}', ${formatDay(ignite.start_time)}`,
+        ),
+      }
+    : NOT_EARNED;
+
+  // LOADED: a single non-warmup set at 100 kg or more, any exercise.
+  {
+    let judged: JudgedSingle = NOT_EARNED;
+    for (const w of sorted) {
+      let best = 0;
+      for (const ex of w.exercises) {
+        for (const s of ex.sets) {
+          if (s.type === "warmup") continue;
+          best = Math.max(best, num(s.weight_kg) ?? 0);
+        }
+      }
+      if (best >= 100) {
+        judged = {
+          earned: true,
+          earnedAt: w.start_time,
+          evidence: evidenceFor(
+            w,
+            `${fmtNum(best)} kg in a single set, '${w.title}', ${formatDay(w.start_time)}`,
+          ),
+        };
+        break;
+      }
+    }
+    out.LOADED = judged;
+  }
 
   return out;
 }

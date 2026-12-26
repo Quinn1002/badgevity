@@ -12,6 +12,12 @@ import type { HevyExercise, HevySet, HevyWorkout } from "./hevy/types";
  * 40-day break (COMEBACK + comeback archaeology), a 2026-12-23 session
  * (CHRISTMAS_WEEK), progressive big-three weights (PRs), and lifetime
  * volume crossing 50,000 kg. Exercises use official template IDs.
+ *
+ * Wave-2 texture badges (2026-12-26): five conditioning sessions after
+ * Christmas (see buildSchedule) light SWING, ROPES, IGNITE and the
+ * XIAOHAN patch; LOADED lights on its own once the progressive
+ * deadlift passes 100 kg. LICHUN, DASHU and QIUFEN stay unlit here —
+ * this fictional year misses those three solar-term windows.
  */
 export const DEMO_CONNECTED_AT = "2026-12-22T09:00:00Z";
 
@@ -152,6 +158,57 @@ function buildSchedule(): SessionSpec[] {
   // Christmas Week session gets its own title.
   const last = specs[specs.length - 1];
   if (last) last.title = "Christmas Week Lift";
+
+  // Conditioning block (2026-12-26, wave-2 texture showcase): five short
+  // kettlebell + ropes sessions. Every one carries swings and goblet
+  // squats, so the 500th cumulative kettlebell rep lands in the fourth
+  // (SWING); every one carries battle ropes, so the fifth completes
+  // ROPES; the first packs 21 sets into 45 minutes (IGNITE); the last
+  // falls inside the Xiaohan window, Jan 5-7 (XIAOHAN).
+  const KB_SWING = "F8A0FCCA"; // Kettlebell Swing
+  const KB_GOBLET = "A127DA73"; // Kettlebell Goblet Squat
+  const KB_HALO = "4288G454"; // Kettlebell Halo
+  const BATTLE_ROPES = "084A67CA"; // Battle Ropes
+  const condDays: Array<{ date: string; dense: boolean }> = [
+    { date: "2026-12-28", dense: true },
+    { date: "2026-12-30", dense: false },
+    { date: "2027-01-02", dense: false },
+    { date: "2027-01-04", dense: false },
+    { date: "2027-01-06", dense: false },
+  ];
+  for (const { date, dense } of condDays) {
+    const exercises: HevyExercise[] = [
+      {
+        exercise_template_id: KB_SWING,
+        sets: [
+          set("warmup", 12, 10),
+          ...Array.from({ length: 5 }, () => set("normal", 16, 20)),
+        ],
+      },
+      {
+        exercise_template_id: KB_GOBLET,
+        sets: Array.from({ length: 4 }, () => set("normal", 16, 12)),
+      },
+      {
+        exercise_template_id: BATTLE_ROPES,
+        sets: Array.from({ length: 3 }, () => set("normal", null, null, 30)),
+      },
+    ];
+    if (dense) {
+      exercises.push({
+        exercise_template_id: KB_HALO,
+        sets: Array.from({ length: 4 }, () => set("normal", 12, 10)),
+      });
+      exercises.push(exercise(ROW, 20, 12));
+    }
+    specs.push({
+      date,
+      startHour: "06:30",
+      minutes: dense ? 45 : 35,
+      title: "Conditioning",
+      exercises,
+    });
+  }
   return specs;
 }
 

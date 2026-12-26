@@ -14,7 +14,9 @@ import {
   isShapedSingle,
   ladderImage,
   singleImage,
+  singleMaterial,
   slugify,
+  type SingleMaterial,
 } from "@/components/badge-assets";
 
 /**
@@ -126,7 +128,7 @@ export function CaseView({ data }: { data: AlbumData }) {
             const revealKey = r.earned ? `single:${r.badge.id}` : null;
             return (
               <Link key={r.badge.id} href={`/badge/${slugify(r.badge.id)}`} aria-label={r.earned ? undefined : `${r.badge.name}, not yet earned`}>
-                <RevealWrap revealKey={revealKey} isNew={revealKey !== null && newly.has(revealKey)} maskSrc={isShapedSingle(r.badge.id) ? singleImage(r.badge.id) : undefined}>
+                <RevealWrap revealKey={revealKey} isNew={revealKey !== null && newly.has(revealKey)} maskSrc={isShapedSingle(r.badge.id) ? singleImage(r.badge.id) : undefined} material={singleMaterial(r.badge.id)}>
                   <BadgeImage
                     src={singleImage(r.badge.id)}
                     alt={r.earned ? r.badge.name : `${r.badge.name}, not yet earned`}
@@ -151,7 +153,7 @@ export function CaseView({ data }: { data: AlbumData }) {
               const revealKey = r.earned ? `single:${r.badge.id}` : null;
               return (
                 <Link key={r.badge.id} href={`/badge/${slugify(r.badge.id)}`} aria-label={r.earned ? undefined : `${r.badge.name}, not yet earned`}>
-                  <RevealWrap revealKey={revealKey} isNew={revealKey !== null && newly.has(revealKey)} maskSrc={isShapedSingle(r.badge.id) ? singleImage(r.badge.id) : undefined}>
+                  <RevealWrap revealKey={revealKey} isNew={revealKey !== null && newly.has(revealKey)} maskSrc={isShapedSingle(r.badge.id) ? singleImage(r.badge.id) : undefined} material={singleMaterial(r.badge.id)}>
                     <BadgeImage
                       src={singleImage(r.badge.id)}
                       alt={r.earned ? r.badge.name : `${r.badge.name}, not yet earned`}
@@ -267,6 +269,7 @@ function RevealWrap({
   isNew,
   shape = "coin",
   maskSrc,
+  material,
   children,
 }: {
   revealKey: string | null;
@@ -276,6 +279,12 @@ function RevealWrap({
   /** Die-cut shaped face: the reveal gloss is masked by the artwork's own
    *  alpha (via --badge-mask) instead of the circular clip. */
   maskSrc?: string;
+  /** Texture material of a single (badge-assets registry): the fx layer
+   *  carries the material's own reveal element — a fold shade for the
+   *  sticker. Embroidery carries nothing at all: its reveal is the
+   *  colour restore alone (a stitch-ring element was tried and
+   *  rejected in review, 2026-12-26). */
+  material?: SingleMaterial;
   children: ReactNode;
 }) {
   if (!revealKey) return <>{children}</>;
@@ -290,7 +299,11 @@ function RevealWrap({
       }
     >
       {children}
-      <span className="reveal-fx" aria-hidden="true" />
+      <span className="reveal-fx" aria-hidden="true">
+        {material === "sticker" ? (
+          <span className="reveal-sticker-shade" />
+        ) : null}
+      </span>
     </span>
   );
 }

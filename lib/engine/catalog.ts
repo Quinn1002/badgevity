@@ -15,6 +15,10 @@
  *   catalogue): SURGE (sticker material) and WINTER_SOLSTICE
  *   (embroidery material, judged on the same recurring-window basis as
  *   the other solstice badge).
+ * - Added 2026-12-26 (wave 2 of the texture line, owner-approved in
+ *   full): four more embroidered solar-term patches (LICHUN, DASHU,
+ *   QIUFEN, XIAOHAN, all recurring-window limiteds) and four more
+ *   stickers (SWING, ROPES, IGNITE, LOADED). Catalogue total 36 -> 44.
  */
 
 export type MetricKey =
@@ -148,6 +152,10 @@ export const SINGLE_BADGES: SingleBadge[] = [
   { kind: "single", id: "PHOTO_FINISH", name: "Photo Finish", condition: "Add a photo to a workout for the first time.", judgeable: true },
   { kind: "single", id: "NEW_YEAR_LIFT", name: "New Year Lift", condition: "Train on January 1st (any year).", judgeable: true },
   { kind: "single", id: "SURGE", name: "Surge", condition: "Set 3 or more personal records in a single workout.", judgeable: true },
+  { kind: "single", id: "SWING", name: "Swing", condition: "Log 500 total reps of kettlebell exercises.", judgeable: true },
+  { kind: "single", id: "ROPES", name: "Ropes", condition: "Include battle ropes in 5 different workouts.", judgeable: true },
+  { kind: "single", id: "IGNITE", name: "Ignite", condition: "Complete 20 or more sets in a single workout lasting under 60 minutes.", judgeable: true },
+  { kind: "single", id: "LOADED", name: "Loaded", condition: "Lift 100 kg or more in a single set, any exercise (warmup sets do not count).", judgeable: true },
 ];
 
 export const LIMITED_BADGES: SingleBadge[] = [
@@ -180,6 +188,26 @@ export const LIMITED_BADGES: SingleBadge[] = [
     kind: "limited", id: "WINTER_SOLSTICE", name: "Winter Solstice",
     condition: "Train during the winter solstice (Dec 21–23, any year).",
     judgeable: true, recurringWindows: [{ start: "12-21", end: "12-23" }],
+  },
+  {
+    kind: "limited", id: "LICHUN", name: "Lichun",
+    condition: "Train during Lichun, the start of spring (Feb 3–5, any year).",
+    judgeable: true, recurringWindows: [{ start: "02-03", end: "02-05" }],
+  },
+  {
+    kind: "limited", id: "DASHU", name: "Dashu",
+    condition: "Train during Dashu, the height of summer heat (Jul 22–24, any year).",
+    judgeable: true, recurringWindows: [{ start: "07-22", end: "07-24" }],
+  },
+  {
+    kind: "limited", id: "QIUFEN", name: "Qiufen",
+    condition: "Train during Qiufen, the autumn equinox (Sep 22–24, any year).",
+    judgeable: true, recurringWindows: [{ start: "09-22", end: "09-24" }],
+  },
+  {
+    kind: "limited", id: "XIAOHAN", name: "Xiaohan",
+    condition: "Train during Xiaohan, the depth of winter cold (Jan 5–7, any year).",
+    judgeable: true, recurringWindows: [{ start: "01-05", end: "01-07" }],
   },
   {
     kind: "limited", id: "LEAP_DAY", name: "Leap Day",

@@ -1,12 +1,16 @@
 "use client";
 
 import { useEffect } from "react";
+import { singleMaterial } from "./badge-assets";
 
 /**
  * The reveal layer (research line B §4): the server renders freshly earned
  * faces with .reveal-pending (grey blank) and hands their keys here; this
  * island lights them up one at a time — grey → colour, overshoot pop, one
  * gloss sweep, one ring burst (all in CSS, transform/opacity/filter only).
+ * The flourish is material-scoped: only metal gets the pop, ring and
+ * gloss; enamel gets colour and a glaze; the sticker and embroidery
+ * singles get their own treatments and no sweep at all.
  *
  * Played keys are remembered in localStorage per user, so the ceremony
  * happens once, not on every visit — the sync layer keeps returning
@@ -32,12 +36,24 @@ export function RevealAnimator({
     const seenSet = new Set(seen);
     const fresh = keys.filter((k) => !seenSet.has(k));
 
-    const materialClassFor = (key: string) =>
-      key.startsWith("ladder:")
-        ? "reveal-metal"
-        : key.startsWith("single:") || key.startsWith("arch:")
-          ? "reveal-enamel"
-          : null;
+    // Motion follows the material (directive 2026-12-25): ladder shields
+    // are metal, most singles are enamel, and the texture singles
+    // registered in badge-assets get their own reveal — the sticker
+    // never sees a glaze sweep, and the embroidered patch gets the
+    // colour restore alone, no element and no sweep (the enamel shine
+    // on it, and a stitch-ring flourish after it, were both caught in
+    // review, 2026-12-26).
+    const materialClassFor = (key: string) => {
+      if (key.startsWith("ladder:")) return "reveal-metal";
+      if (key.startsWith("single:")) {
+        const material = singleMaterial(key.slice("single:".length));
+        if (material === "sticker") return "reveal-sticker";
+        if (material === "embroidery") return "reveal-embroidery";
+        return "reveal-enamel";
+      }
+      if (key.startsWith("arch:")) return "reveal-enamel";
+      return null;
+    };
 
     const settle = (key: string) => {
       document
@@ -48,6 +64,8 @@ export function RevealAnimator({
             "reveal-play",
             "reveal-metal",
             "reveal-enamel",
+            "reveal-sticker",
+            "reveal-embroidery",
           ),
         );
     };
@@ -93,7 +111,14 @@ export function RevealAnimator({
       const key = el.getAttribute("data-reveal-key") ?? "";
       if (!key || played.has(key)) return;
       const material = materialClassFor(key);
-      const playMs = material === "reveal-enamel" ? 2100 : 1400;
+      const playMs =
+        material === "reveal-enamel"
+          ? 2100
+          : material === "reveal-embroidery"
+            ? 1700
+            : material === "reveal-sticker"
+              ? 1500
+              : 1400;
       el.classList.remove("reveal-pending");
       el.classList.add("reveal-play");
       if (material) el.classList.add(material);
