@@ -139,11 +139,16 @@ export function FoundingNotice({ connected }: { connected: boolean }) {
           </button>
         </div>
         <div style={{ textAlign: "center", paddingBottom: 6 }}>
-          <BadgeImage
-            src={singleImage("FOUNDING")}
-            alt="Founding medal"
-            size={132}
-          />
+          {/* BadgeImage renders a block-level img, which text-align
+              cannot centre; the flex row puts the medal on the
+              sheet's centre line. */}
+          <div style={{ display: "flex", justifyContent: "center" }}>
+            <BadgeImage
+              src={singleImage("FOUNDING")}
+              alt="Founding medal"
+              size={160}
+            />
+          </div>
           <h2
             className="font-display"
             style={{ fontSize: 24, fontWeight: 800, margin: "18px 0 0" }}
@@ -151,10 +156,9 @@ export function FoundingNotice({ connected }: { connected: boolean }) {
             Connect now, and the Founding medal is yours
           </h2>
           <p className="body-text centered" style={{ marginTop: 12 }}>
-            Founding is a limited medal, cast only for lifters who connect
-            during the Hevy Labs contest window. Connect on or before
-            January 16, 2027 and it joins your case the moment you connect.
-            After that date it is never cast again.
+            A limited medal, cast only for lifters who connect during the
+            Hevy Labs contest window. Connect on or before January 16,
+            2027. After that date it is never cast again.
           </p>
           <div style={{ marginTop: 22 }}>
             <a
