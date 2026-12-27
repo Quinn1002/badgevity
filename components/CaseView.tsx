@@ -27,6 +27,10 @@ import {
  * data.newlyEarnedKeys render as grey blanks (.reveal-pending) and are lit
  * up by RevealAnimator — the reveal layer.
  *
+ * Every tile's face sits in a .shelf-stage box of one fixed height per
+ * breakpoint (globals.css), centred on both axes, so a row's captions
+ * share a baseline whatever each family's canvas aspect is.
+ *
  * The medal shelves carry a grouping switch (GroupingToggle): By type
  * (Milestones / Special / Seasonal) or By material (Shields / Enamel /
  * Sticker / Embroidery, per the badge-assets registry; the Total
@@ -71,6 +75,7 @@ export function CaseView({
       : null;
     return (
       <Link key={r.family.id} href={`/badge/${r.family.id.toLowerCase()}${ctx}`} aria-label={earned ? undefined : `${r.family.name} ${tier.label}, not yet earned`}>
+        <span className="shelf-stage">
         <RevealWrap revealKey={revealKey} isNew={revealKey !== null && newly.has(revealKey)} maskSrc={ladderImage(r.family.id, tier.value)}>
           {r.family.id === "VOLUME" ? (
             // Object line in the shelf grid: the full-canvas face in a
@@ -98,6 +103,7 @@ export function CaseView({
             />
           )}
         </RevealWrap>
+        </span>
         <div className="shelf-caption">
           <span className="shelf-name">{r.family.name}</span>
           {earned ? (
@@ -119,6 +125,7 @@ export function CaseView({
     const revealKey = r.earned ? `single:${r.badge.id}` : null;
     return (
       <Link key={r.badge.id} href={`/badge/${slugify(r.badge.id)}${ctx}`} aria-label={r.earned ? undefined : `${r.badge.name}, not yet earned`}>
+        <span className="shelf-stage">
         <RevealWrap revealKey={revealKey} isNew={revealKey !== null && newly.has(revealKey)} maskSrc={isShapedSingle(r.badge.id) ? singleImage(r.badge.id) : undefined} material={singleMaterial(r.badge.id)}>
           <BadgeImage
             src={singleImage(r.badge.id)}
@@ -127,6 +134,7 @@ export function CaseView({
             size={110}
           />
         </RevealWrap>
+        </span>
         <div className="shelf-caption">
           <span className="shelf-name">{r.badge.name}</span>
         </div>

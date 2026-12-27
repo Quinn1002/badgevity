@@ -300,12 +300,34 @@ img {
   align-items: center;
 }
 
+/* Uniform shelf stage (2026-12-27): every grid cell opens with the
+   same fixed-height stage box and the face centres in it on both
+   axes, so no family's canvas aspect (shield 0.690, near-square
+   singles, wide Volume ink) can set the cell height — a row's
+   captions hang from the same box edge and share one baseline.
+   Stage heights track the shield face height at each breakpoint's
+   face width: 110/128/144/152 px wide -> 159/186/209/220 px tall,
+   rounded up. The Volume ink compensation (§10.94 ObjectFace stage)
+   lives inside the box unchanged; only the outer box is unified. */
+.shelf-stage {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 160px;
+}
+
 /* Grid captions, scheme A (2026-12-25): name on its own line, value on
    the line below — hierarchy by line, weight and colour, no separator
    dot doing structural work. */
 .shelf-caption {
   margin-top: 8px;
   text-align: center;
+  /* Fixed two-line block (name line + value line: 14*1.4 + 2 +
+     13*1.45 = 40.45 -> 41 px) so every cell in a row is the same
+     height even where a tile carries no value line (the singles);
+     long names keep their natural wrap on top of the reservation. */
+  min-height: 41px;
 }
 
 .shelf-name {
@@ -360,6 +382,9 @@ img {
     width: 128px !important;
     height: 128px !important;
   }
+  .wrap-wide .shelf-stage {
+    height: 186px;
+  }
 }
 
 @media (min-width: 1024px) {
@@ -378,6 +403,9 @@ img {
     width: 144px !important;
     height: 144px !important;
   }
+  .wrap-wide .shelf-stage {
+    height: 209px;
+  }
 }
 
 @media (min-width: 1440px) {
@@ -390,6 +418,9 @@ img {
   .wrap-wide .shelf-grid .badge-img:not(.obj-face) {
     width: 152px !important;
     height: 152px !important;
+  }
+  .wrap-wide .shelf-stage {
+    height: 221px;
   }
 }
 
@@ -1501,10 +1532,14 @@ select.workout-select {
 
 /* Shelf-grid object faces (Total Volume): the stage is sized to the
    ink, so the face growth the shelf breakpoints give .badge-img is
-   applied to the stage as a transform instead, about its bottom
-   centre, keeping the ink on the caption's baseline. The matching
-   .badge-img square overrides above exclude .obj-face so the stage
-   geometry is never squashed. */
+   applied to the stage as a transform instead. Since the unified
+   shelf stage (above) centres every face in a fixed-height box and
+   the caption hangs from the box, the growth is about the stage's
+   own centre, keeping the ink on the box's centre point at every
+   breakpoint (before the unified stage it grew from the bottom
+   centre to hold the caption baseline). The matching .badge-img
+   square overrides above exclude .obj-face so the stage geometry is
+   never squashed. */
 .obj-grid {
   display: block;
 }
@@ -1512,21 +1547,21 @@ select.workout-select {
 @media (min-width: 768px) {
   .wrap-wide .shelf-grid .obj-stage {
     transform: scale(1.164);
-    transform-origin: 50% 100%;
+    transform-origin: 50% 50%;
   }
 }
 
 @media (min-width: 1024px) {
   .wrap-wide .shelf-grid .obj-stage {
     transform: scale(1.309);
-    transform-origin: 50% 100%;
+    transform-origin: 50% 50%;
   }
 }
 
 @media (min-width: 1440px) {
   .wrap-wide .shelf-grid .obj-stage {
     transform: scale(1.382);
-    transform-origin: 50% 100%;
+    transform-origin: 50% 50%;
   }
 }
 
