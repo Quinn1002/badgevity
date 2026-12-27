@@ -3,6 +3,7 @@ import Link from "next/link";
 import { loadAlbumData, loadDemoAlbumData } from "@/lib/data";
 import { BadgeImage } from "@/components/BadgeImage";
 import { DuelCard } from "@/components/DuelCard";
+import { FoundingNotice } from "@/components/FoundingNotice";
 import { ChevronRight, SiteFooter, TopBar } from "@/components/SiteChrome";
 import { Toast } from "@/components/Toast";
 import {
@@ -95,6 +96,7 @@ async function LandingContent({
     <main className="wrap">
       <TopBar />
       <Toast code={toast} />
+      <FoundingNotice connected={!isDemo} />
 
       {/* Screen 1 — Hook A */}
       <section style={{ padding: "36px 0 8px" }}>
