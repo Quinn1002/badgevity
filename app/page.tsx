@@ -159,13 +159,13 @@ async function LandingContent({
             <div>
               <div
                 style={{
-                  fontSize: 12,
-                  letterSpacing: 2,
+                  fontSize: 13,
+                  fontWeight: 600,
                   color: "var(--muted)",
                   marginBottom: 6,
                 }}
               >
-                {isDemo ? "FROM THE DEMO CASE" : "WHY YOU EARNED IT"}
+                {isDemo ? "From the demo case" : "Why you earned it"}
               </div>
               <h3 className="font-display" style={{ fontSize: 20, fontWeight: 800, margin: "0 0 10px" }}>
                 {proof.name}

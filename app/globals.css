@@ -1270,13 +1270,16 @@ select.workout-select {
   }
 }
 
-/* --- Workout-post evidence cards (2026-12-27) ------------------------------
-   "Why you earned it" renders the cited workouts as Hevy-style posts:
-   lifter header (monogram, no avatar exists in the API), title, a
-   stats row, exercise rows with template thumbnails. Several cited
-   workouts stack as a deck: sheet edges peek under the top card and
-   one tap unfolds the rest (grid-rows transition, no measuring).
-   Only transform / opacity / grid-rows animate. */
+/* --- Evidence cards (2026-12-27) ------------------------------------------
+   "Why you earned it" renders as cards, never a text line above them:
+   cited workouts as simplified Hevy-style posts (monogram header, no
+   avatar exists in the API; title; a Time / Volume / Records stats
+   row — no exercise rows), aggregate findings as a summary card in
+   the same shell (headline + key facts). Several cards stack as a
+   deck: sheet edges peek under the top card and one tap unfolds the
+   rest (grid-rows transition, no measuring). Only transform /
+   opacity / grid-rows animate. Labels are normal case throughout —
+   all-caps micro-labels read as machine-made (owner directive). */
 .post-stack {
   margin-top: 16px;
   text-align: left;
@@ -1398,76 +1401,26 @@ select.workout-select {
 
 .post-stats {
   display: flex;
-  gap: 28px;
+  flex-wrap: wrap;
+  gap: 12px 28px;
   margin-top: 12px;
-  padding-bottom: 12px;
-  border-bottom: 1px solid var(--border);
 }
 
 .post-stat {
   display: flex;
   flex-direction: column;
   gap: 2px;
+  min-width: 0;
 }
 
 .post-stat-label {
-  font-size: 11px;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  font-size: 12px;
   color: var(--weak-45);
 }
 
 .post-stat-value {
   font-size: 16px;
   font-weight: 600;
-}
-
-.post-exercises {
-  list-style: none;
-  margin-top: 6px;
-}
-
-.post-ex {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 7px 0;
-}
-
-.post-ex-thumb {
-  width: 40px;
-  height: 40px;
-  border-radius: 10px;
-  object-fit: cover;
-  background: var(--surface-2);
-  flex: none;
-}
-
-.post-ex-thumb-empty {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  font-weight: 700;
-  color: var(--weak-60);
-  border: 1px solid var(--border);
-}
-
-.post-ex-sets {
-  font-size: 14px;
-  color: var(--weak-75);
-  white-space: nowrap;
-}
-
-.post-ex-name {
-  font-size: 15px;
-  font-weight: 500;
-  min-width: 0;
-}
-
-.post-more {
-  font-size: 13px;
-  color: var(--weak-60);
-  margin-top: 6px;
 }
 
 .post-stack-toggle {
@@ -1513,8 +1466,6 @@ select.workout-select {
   background: var(--surface-2);
   font-size: 13px;
   font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
 }
 
 .status-pill .dot {
@@ -1538,11 +1489,9 @@ select.workout-select {
 }
 
 .detail-label {
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 600;
-  letter-spacing: 2px;
   color: var(--weak-60);
-  text-transform: uppercase;
   margin-bottom: 10px;
 }
 

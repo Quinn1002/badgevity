@@ -2,51 +2,54 @@
 
 import { useState } from "react";
 import type { WorkoutCardData } from "@/lib/engine/workout-card";
+import type { EvidenceSummary } from "@/lib/engine/judge";
 import { formatNum } from "@/lib/format";
 
 /**
- * "Why you earned it" as workout posts (owner directive, 2026-12-27).
- * The evidence a badge rests on is one or more real workouts, so each
- * renders as a Hevy-style post card: lifter header (monogram initial,
- * the API exposes no avatar), workout title, a stats row (duration,
- * volume, PRs — only what the payload carries), and exercise rows
- * with set counts and template thumbnails where they resolved.
+ * "Why you earned it" as cards (owner directives, 2026-12-27). The
+ * evidence a badge rests on renders as cards in one shell, never as a
+ * text line above them:
  *
- * A single cited workout is a single card. Several stack as a deck:
- * the first card on top, the edges of the ones beneath peeking out,
- * and one tap unfolds the deck into the full list (grid-rows
- * transition; reduced motion collapses it to an instant toggle).
+ * - Workout cards: a simplified Hevy-style post — lifter header
+ *   (monogram initial, the API exposes no avatar), workout title, and
+ *   a stats row in Hevy's own words (Time / Volume / Records), only
+ *   what the payload carries. No exercise rows.
+ * - Summary cards: aggregate findings (a lifetime total, a streak, a
+ *   time-of-day pattern) state a headline plus a few key facts in the
+ *   same shell.
+ *
+ * Several cards stack as a deck: the first on top, the edges of the
+ * ones beneath peeking out, and one tap unfolds the deck into the
+ * full list (grid-rows transition; reduced motion collapses it to an
+ * instant toggle).
  */
-export function WorkoutCards({
+export type EvidenceCardItem =
+  | { kind: "workout"; card: WorkoutCardData }
+  | { kind: "summary"; summary: EvidenceSummary };
+
+export function EvidenceCards({
   username,
-  cards,
-  thumbs,
+  items,
 }: {
   username?: string;
-  cards: WorkoutCardData[];
-  /** templateId -> thumbnail URL (null = placeholder), resolved server-side. */
-  thumbs: Record<string, string | null>;
+  items: EvidenceCardItem[];
 }) {
   const [expanded, setExpanded] = useState(false);
-  if (cards.length === 0) return null;
-  const multi = cards.length > 1;
+  if (items.length === 0) return null;
+  const multi = items.length > 1;
+  const allWorkouts = items.every((i) => i.kind === "workout");
   return (
     <div
-      className={`post-stack${multi ? " is-multi" : ""}${cards.length >= 3 ? " is-deep" : ""}${expanded ? " is-open" : ""}`}
+      className={`post-stack${multi ? " is-multi" : ""}${items.length >= 3 ? " is-deep" : ""}${expanded ? " is-open" : ""}`}
     >
       <div className="post-deck">
-        {cards.map((card, i) =>
+        {items.map((item, i) =>
           i === 0 ? (
-            <PostCard
-              key={card.id}
-              username={username}
-              card={card}
-              thumbs={thumbs}
-            />
+            <EvidenceCard key={itemKey(item, i)} username={username} item={item} />
           ) : (
-            <div key={card.id} className="post-unfold" aria-hidden={!expanded}>
+            <div key={itemKey(item, i)} className="post-unfold" aria-hidden={!expanded}>
               <div className="post-unfold-inner">
-                <PostCard username={username} card={card} thumbs={thumbs} />
+                <EvidenceCard username={username} item={item} />
               </div>
             </div>
           ),
@@ -60,7 +63,9 @@ export function WorkoutCards({
           onClick={() => setExpanded((v) => !v)}
         >
           <span>
-            {expanded ? "Show less" : `Show all ${cards.length} workouts`}
+            {expanded
+              ? "Show less"
+              : `Show all ${items.length} ${allWorkouts ? "workouts" : "cards"}`}
           </span>
           <svg
             className="post-stack-chevron"
@@ -84,14 +89,30 @@ export function WorkoutCards({
   );
 }
 
+function itemKey(item: EvidenceCardItem, i: number): string {
+  return item.kind === "workout" ? item.card.id : `summary-${i}`;
+}
+
+function EvidenceCard({
+  username,
+  item,
+}: {
+  username?: string;
+  item: EvidenceCardItem;
+}) {
+  return item.kind === "summary" ? (
+    <SummaryCard summary={item.summary} />
+  ) : (
+    <PostCard username={username} card={item.card} />
+  );
+}
+
 function PostCard({
   username,
   card,
-  thumbs,
 }: {
   username?: string;
   card: WorkoutCardData;
-  thumbs: Record<string, string | null>;
 }) {
   const name = username ?? "You";
   const initial = (name.trim()[0] ?? "Y").toUpperCase();
@@ -112,7 +133,7 @@ function PostCard({
       <div className="post-stats">
         {card.durationMin !== null ? (
           <div className="post-stat">
-            <span className="post-stat-label">Duration</span>
+            <span className="post-stat-label">Time</span>
             <span className="post-stat-value">{card.durationMin}min</span>
           </div>
         ) : null}
@@ -124,49 +145,31 @@ function PostCard({
         </div>
         {card.prCount > 0 ? (
           <div className="post-stat">
-            <span className="post-stat-label">PRs</span>
+            <span className="post-stat-label">Records</span>
             <span className="post-stat-value">{card.prCount}</span>
           </div>
         ) : null}
       </div>
-      <ul className="post-exercises">
-        {card.exercises.map((ex, i) => {
-          const thumb = thumbs[ex.templateId];
-          return (
-            <li key={`${ex.templateId}-${i}`} className="post-ex">
-              {thumb ? (
-                // Hevy's own CDN thumbnails; a plain img keeps the
-                // card independent of the image optimizer's allowlist.
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  className="post-ex-thumb"
-                  src={thumb}
-                  alt=""
-                  width={40}
-                  height={40}
-                  loading="lazy"
-                />
-              ) : (
-                <span className="post-ex-thumb post-ex-thumb-empty" aria-hidden="true">
-                  {(ex.title.trim()[0] ?? "E").toUpperCase()}
-                </span>
-              )}
-              <span className="post-ex-sets">
-                {ex.sets} {ex.sets === 1 ? "set" : "sets"}
-              </span>
-              <span className="post-ex-name">{ex.title}</span>
-            </li>
-          );
-        })}
-      </ul>
-      {card.exerciseTotal > card.exercises.length ? (
-        <p className="post-more">
-          Plus {card.exerciseTotal - card.exercises.length} more{" "}
-          {card.exerciseTotal - card.exercises.length === 1
-            ? "exercise"
-            : "exercises"}
-        </p>
-      ) : null}
+    </article>
+  );
+}
+
+function SummaryCard({ summary }: { summary: EvidenceSummary }) {
+  return (
+    <article className="post-card">
+      <header className="post-head">
+        <span className="post-head-text">
+          <span className="post-user">{summary.headline}</span>
+        </span>
+      </header>
+      <div className="post-stats">
+        {summary.facts.map((f) => (
+          <div className="post-stat" key={f.label}>
+            <span className="post-stat-label">{f.label}</span>
+            <span className="post-stat-value">{f.value}</span>
+          </div>
+        ))}
+      </div>
     </article>
   );
 }

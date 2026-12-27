@@ -1,28 +1,35 @@
 import type { HevyWorkout } from "../hevy/types";
 import { timeInZone, zonedParts } from "../tz";
-import { formatDay } from "./metrics";
+import { formatDay, unitLabel } from "./metrics";
 import { num, type PREvent } from "./pr";
-import { TEMPLATE_INFO } from "./templates";
-import type { JudgeOutput } from "./judge";
+import type {
+  EvidenceSummary,
+  JudgeOutput,
+  LadderResult,
+} from "./judge";
 
 /**
- * Workout-post cards for the detail page's "Why you earned it" section
- * (owner directive, 2026-12-27): the evidence a badge rests on is, at
- * bottom, one or more real workouts, so it renders as Hevy-style post
- * cards instead of a bare text line. Every field is taken from the
- * workout payload or the frozen PR stream — nothing is derived that
- * the payload does not carry (no heart rate, no avatar: the API does
- * not expose either).
+ * Evidence cards for the detail page's "Why you earned it" section.
+ * Two card kinds share one shell (owner directives, 2026-12-27):
+ *
+ * - Workout cards: the evidence IS one or more real workouts, so each
+ *   renders as a simplified Hevy-style post — lifter header (monogram
+ *   initial; the API exposes no avatar), workout title, and a stats
+ *   row (Time / Volume / Records, Hevy's own words, only what the
+ *   payload carries). No exercise rows: the simplified card replaced
+ *   the detailed post after the owner's device review.
+ * - Summary cards: evidence whose essence is an aggregate finding (a
+ *   lifetime total, a streak, a time-of-day pattern) states itself as
+ *   an EvidenceSummary headline plus a few key facts, built at the
+ *   judge site (singles, archaeology) or here for ladders.
+ *
+ * When a card renders, the old evidence text line does not — the card
+ * carries the workout's title and date itself. The text line survives
+ * only as the fallback for evidence no card could be built for.
  *
  * Cards are built once per album load, for exactly the workouts some
  * badge's evidence cites, and keyed by workout id in AlbumData.
  */
-
-export interface WorkoutCardExercise {
-  templateId: string;
-  title: string;
-  sets: number;
-}
 
 export interface WorkoutCardData {
   id: string;
@@ -40,15 +47,9 @@ export interface WorkoutCardData {
   durationMin: number | null;
   /** Sum of weight x reps over every set, rounded to whole kg. */
   volumeKg: number;
-  /** PRs the frozen PR engine counted inside this workout. */
+  /** Records (PRs) the frozen PR engine counted inside this workout. */
   prCount: number;
-  exercises: WorkoutCardExercise[];
-  /** Exercise rows in the payload before the display cap. */
-  exerciseTotal: number;
 }
-
-/** Rows shown per card before the "plus N more" line. */
-export const CARD_EXERCISE_CAP = 8;
 
 const WEEKDAYS = [
   "Sunday",
@@ -77,12 +78,6 @@ export function buildWorkoutCard(
       if (weight !== null && reps !== null) volumeKg += weight * reps;
     }
   }
-  const exercises = w.exercises.map((ex) => ({
-    templateId: ex.exercise_template_id,
-    title:
-      ex.title ?? TEMPLATE_INFO[ex.exercise_template_id]?.title ?? "Exercise",
-    sets: ex.sets.length,
-  }));
   return {
     id: w.id,
     title: w.title,
@@ -93,8 +88,6 @@ export function buildWorkoutCard(
     durationMin: durationMin > 0 ? durationMin : null,
     volumeKg: Math.round(volumeKg),
     prCount: prEvents.filter((e) => e.workoutId === w.id).length,
-    exercises: exercises.slice(0, CARD_EXERCISE_CAP),
-    exerciseTotal: exercises.length,
   };
 }
 
@@ -114,7 +107,7 @@ export function citedWorkoutIds(output: JudgeOutput): string[] {
 /**
  * Card payloads for the cited workouts of one judged history, sorted
  * per badge at read time. Workouts the sync cache no longer holds are
- * skipped silently — the text evidence still renders.
+ * skipped silently — the text evidence still renders as fallback.
  */
 export function buildEvidenceCards(
   workouts: HevyWorkout[],
@@ -141,4 +134,62 @@ export function cardsForEvidence(
     .map((id) => cards[id])
     .filter((c): c is WorkoutCardData => Boolean(c))
     .sort((a, b) => a.startIso.localeCompare(b.startIso));
+}
+
+const fmt = (n: number) =>
+  (Math.round(n * 10) / 10).toLocaleString("en-US");
+
+/**
+ * The summary card for an earned ladder tier. A ladder is a cumulative
+ * aggregate by construction (a lifetime total, a streak, a best lift),
+ * so its evidence states the aggregate: the tier crossed, the total
+ * on record now, and the workout the crossing landed in (from its
+ * workout card, when the history still holds it).
+ */
+export function ladderEvidenceSummary(
+  result: LadderResult,
+  crossing?: WorkoutCardData,
+): EvidenceSummary | undefined {
+  const idx = result.earnedTierIndex;
+  if (idx < 0) return undefined;
+  const { family } = result;
+  const tier = family.tiers[idx];
+  const tierText = `${fmt(tier.value)} ${unitLabel(family.unit, tier.value)}`;
+  const currentText = `${fmt(result.current)} ${unitLabel(family.unit, result.current)}`;
+  const headline = (() => {
+    switch (family.metric) {
+      case "volumeKg":
+        return `Lifetime volume crossed ${tierText}`;
+      case "reps":
+        return `Lifetime reps crossed ${tierText}`;
+      case "sets":
+        return `Lifetime sets crossed ${tierText}`;
+      case "streakWeeks":
+        return `${tier.value} ${unitLabel("weeks", tier.value)} in a row`;
+      case "benchKg":
+      case "squatKg":
+      case "deadliftKg":
+        return `${family.name} best reached ${tierText}`;
+      case "clubKg":
+        return `Combined best reached ${tierText}`;
+      case "distinctExercises":
+        return `Tried ${fmt(tier.value)} different exercises`;
+      case "muscleGroups":
+        return `Covered ${fmt(tier.value)} muscle groups`;
+      default:
+        return `Reached ${tierText}`;
+    }
+  })();
+  return {
+    headline,
+    facts: [
+      { label: "On record", value: currentText },
+      ...(crossing
+        ? [
+            { label: "Crossing workout", value: crossing.title },
+            { label: "Date", value: crossing.dateLabel },
+          ]
+        : []),
+    ],
+  };
 }

@@ -13,7 +13,10 @@ import { PinSheet, type AttachWorkout } from "@/components/PinSheet";
 import { PosterButton } from "@/components/PosterButton";
 import { TopBar } from "@/components/SiteChrome";
 import { Toast } from "@/components/Toast";
-import { WorkoutCards } from "@/components/WorkoutCards";
+import {
+  EvidenceCards,
+  type EvidenceCardItem,
+} from "@/components/WorkoutCards";
 import {
   loadAlbumData,
   loadDemoAlbumData,
@@ -21,10 +24,9 @@ import {
 } from "@/lib/data";
 import {
   cardsForEvidence,
+  ladderEvidenceSummary,
   type WorkoutCardData,
 } from "@/lib/engine/workout-card";
-import { resolveTemplateThumbs } from "@/lib/hevy/template-thumbs";
-import { getSessionUserKey } from "@/lib/session";
 import { formatDate, formatNum } from "@/lib/format";
 import {
   AI_BADGES,
@@ -32,7 +34,11 @@ import {
   LIMITED_BADGES,
   SINGLE_BADGES,
 } from "@/lib/engine/catalog";
-import type { LadderResult, SingleResult } from "@/lib/engine/judge";
+import type {
+  EvidenceSummary,
+  LadderResult,
+  SingleResult,
+} from "@/lib/engine/judge";
 import { unitLabel } from "@/lib/engine/metrics";
 import {
   evidenceText,
@@ -170,33 +176,57 @@ async function ToastFromParams({
 }
 
 interface EvidenceView {
+  /** The summary card payload, when the evidence is an aggregate finding. */
+  summary?: EvidenceSummary;
+  /** Simplified workout cards for the workouts the evidence cites. */
   cards: WorkoutCardData[];
-  thumbs: Record<string, string | null>;
 }
 
 /**
- * The workout-post cards one badge's evidence rests on, with exercise
- * thumbnails resolved (live context only; the demo lifter has no
- * connection to resolve against, so demo cards render placeholders).
- * Best-effort by construction: a failed resolution degrades to
- * placeholders, never to a failed page.
+ * The evidence cards one badge rests on. An aggregate finding renders
+ * as its summary card alone; a workout citation renders as simplified
+ * workout cards. Synchronous and total: a cited workout the history no
+ * longer holds simply drops out, and the caller falls back to the
+ * evidence text line only when no card of either kind remains.
  */
-async function evidenceView(
+function evidenceView(
   data: AlbumData,
-  ev?: { workoutId?: string; workoutIds?: string[] } | string,
-): Promise<EvidenceView> {
-  const cards =
-    typeof ev === "string"
-      ? []
-      : cardsForEvidence(data.evidenceCards, ev);
-  if (cards.length === 0) return { cards, thumbs: {} };
-  const templateIds = [
-    ...new Set(cards.flatMap((c) => c.exercises.map((e) => e.templateId))),
-  ];
-  const userKey =
-    data.source === "live" ? await getSessionUserKey() : null;
-  const thumbs = await resolveTemplateThumbs(userKey, templateIds);
-  return { cards, thumbs };
+  ev?: {
+    workoutId?: string;
+    workoutIds?: string[];
+    summary?: EvidenceSummary;
+  } | string,
+): EvidenceView {
+  if (typeof ev === "string" || !ev) return { cards: [] };
+  return {
+    summary: ev.summary,
+    cards: cardsForEvidence(data.evidenceCards, ev),
+  };
+}
+
+/** Card items for the deck: a summary stands alone; otherwise the workouts. */
+function evidenceItems(view?: EvidenceView): EvidenceCardItem[] {
+  if (!view) return [];
+  if (view.summary) return [{ kind: "summary", summary: view.summary }];
+  return view.cards.map((card) => ({
+    kind: "workout" as const,
+    card,
+  }));
+}
+
+/**
+ * Ladder items: a ladder is a cumulative aggregate, so its evidence is
+ * the summary card (tier crossed, total on record, crossing workout),
+ * assembled from the result and the crossing workout's card.
+ */
+function ladderItems(
+  result: LadderResult,
+  view?: EvidenceView,
+): EvidenceCardItem[] {
+  const summary = ladderEvidenceSummary(result, view?.cards[0]);
+  return summary
+    ? [{ kind: "summary", summary }]
+    : evidenceItems(view);
 }
 
 async function BadgeDetail({
@@ -220,7 +250,7 @@ async function BadgeDetail({
       (item) => item.id && slugify(item.id) === key,
     );
     if (excavatedDemo) {
-      const demoEvidence = await evidenceView(data, excavatedDemo.evidence);
+      const demoEvidence = evidenceView(data, excavatedDemo.evidence);
       return (
         <ExcavatedDetail item={excavatedDemo} username={username} evidence={demoEvidence} />
       );
@@ -231,7 +261,7 @@ async function BadgeDetail({
         : slugify(r.badge.id) === key,
     );
     if (!demoResult) notFound();
-    const demoEvidence = await evidenceView(data, demoResult.evidence);
+    const demoEvidence = evidenceView(data, demoResult.evidence);
     return demoResult.kind === "ladder" ? (
       <LadderDetail result={demoResult} username={username} workouts={[]} tierParam={tier} demoCtx evidence={demoEvidence} />
     ) : (
@@ -254,7 +284,7 @@ async function BadgeDetail({
     (item) => item.id && slugify(item.id) === key,
   );
   if (excavated) {
-    const excavatedEvidence = await evidenceView(data, excavated.evidence);
+    const excavatedEvidence = evidenceView(data, excavated.evidence);
     return (
       <ExcavatedDetail item={excavated} username={username} timeZone={data.timeZone} evidence={excavatedEvidence} />
     );
@@ -267,7 +297,7 @@ async function BadgeDetail({
   );
   if (!result) notFound();
 
-  const liveEvidence = await evidenceView(data, result.evidence);
+  const liveEvidence = evidenceView(data, result.evidence);
   return result.kind === "ladder" ? (
     <LadderDetail result={result} username={username} workouts={workouts} tierParam={tier} timeZone={data.timeZone} evidence={liveEvidence} />
   ) : (
@@ -296,37 +326,32 @@ function EarnedDate({ iso, timeZone = "UTC" }: { iso?: string; timeZone?: string
 }
 
 /**
- * Why you earned it: the evidence one-liner under a small label, and
- * beneath it the workout(s) the evidence cites, rendered as Hevy-style
- * post cards (owner directive, 2026-12-27 — the evidence IS a link to
- * a historical workout, so it should look like one). Badges whose
- * evidence cites no workout (Day One, Founding) keep the text alone.
+ * Why you earned it: the evidence rendered as cards under a small
+ * label (owner directives, 2026-12-27). Workout citations become
+ * simplified workout cards; aggregate findings become a summary card
+ * in the same shell. When any card renders, the evidence text line
+ * does not — it only survives as the fallback for evidence no card
+ * could be built for (e.g. the cited workout left the sync cache).
  */
 function WhyEarned({
   detail,
   username,
-  evidence,
+  items,
 }: {
   detail?: string | null;
   username?: string;
-  evidence?: EvidenceView;
+  items: EvidenceCardItem[];
 }) {
-  const cards = evidence?.cards ?? [];
-  if (!detail && cards.length === 0) return null;
+  if (!detail && items.length === 0) return null;
   return (
     <section style={{ marginTop: 36 }}>
       <div className="detail-label">Why you earned it</div>
-      {detail ? (
+      {items.length > 0 ? (
+        <EvidenceCards username={username} items={items} />
+      ) : detail ? (
         <p style={{ fontSize: 16, lineHeight: 1.6, maxWidth: "60ch" }}>
           {detail}
         </p>
-      ) : null}
-      {cards.length > 0 ? (
-        <WorkoutCards
-          username={username}
-          cards={cards}
-          thumbs={evidence?.thumbs ?? {}}
-        />
       ) : null}
     </section>
   );
@@ -473,7 +498,7 @@ function LadderDetail({
           <WhyEarned
             detail={result.evidence?.detail}
             username={username}
-            evidence={evidence}
+            items={ladderItems(result, evidence)}
           />
         ) : null}
 
@@ -617,7 +642,7 @@ function SingleDetail({
         <WhyEarned
           detail={result.evidence?.detail}
           username={username}
-          evidence={evidence}
+          items={evidenceItems(evidence)}
         />
       </div>
       <Actions
@@ -658,8 +683,8 @@ function ExcavatedDetail({
         <HeroCoin src={image} alt={item.name} size={208} material="enamel" />
       </div>
       <div className="detail-rise detail-rise-1" style={{ textAlign: "center", marginTop: 20 }}>
-        <p className="small" style={{ letterSpacing: 1.5 }}>
-          FROM YOUR HISTORY
+        <p className="small">
+          From your history
         </p>
         <h1 className="font-display" style={{ fontSize: 32, fontWeight: 900, margin: "6px 0 0" }}>
           {item.name}
@@ -675,7 +700,7 @@ function ExcavatedDetail({
         <EarnedDate iso={item.earnedAt} timeZone={timeZone} />
       </div>
       <div className="detail-rise detail-rise-2">
-        <WhyEarned detail={evidence} username={username} evidence={evidenceCards} />
+        <WhyEarned detail={evidence} username={username} items={evidenceItems(evidenceCards)} />
       </div>
       {/* Excavated medals have no catalogue key the attach endpoint can
           resolve, so there is no Pin button here — Poster only. */}

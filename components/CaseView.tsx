@@ -184,13 +184,13 @@ export function CaseView({
         <div className="card" style={{ marginTop: 8, marginBottom: 4 }}>
           <div
             style={{
-              fontSize: 12,
-              letterSpacing: 2,
+              fontSize: 13,
+              fontWeight: 600,
               color: "var(--muted)",
               marginBottom: 6,
             }}
           >
-            DEMO
+            Demo
           </div>
           <p style={{ fontSize: 16, lineHeight: 1.6 }}>
             You are looking at a demo lifter&rsquo;s medals, earned from

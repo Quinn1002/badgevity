@@ -25,13 +25,13 @@ export default function DemoPage() {
       <div className="card" style={{ marginTop: 8 }}>
         <div
           style={{
-            fontSize: 12,
-            letterSpacing: 2,
+            fontSize: 13,
+            fontWeight: 600,
             color: "var(--muted)",
             marginBottom: 6,
           }}
         >
-          DEMO
+          Demo
         </div>
         <p style={{ fontSize: 16, lineHeight: 1.6 }}>
           This is a fictional lifter&rsquo;s medal collection, earned end

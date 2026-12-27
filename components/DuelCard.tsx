@@ -27,13 +27,13 @@ export function DuelCard({
     <div className="card">
       <div
         style={{
-          fontSize: 12,
-          letterSpacing: 2,
+          fontSize: 13,
+          fontWeight: 600,
           color: "var(--muted)",
           marginBottom: 8,
         }}
       >
-        THE DUEL
+        The Duel
       </div>
       <h3 className="font-display" style={{ fontSize: 22, fontWeight: 800, margin: "0 0 8px" }}>
         {duel.title}
