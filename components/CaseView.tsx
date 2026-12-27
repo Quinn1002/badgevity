@@ -1,6 +1,6 @@
 import type { CSSProperties, ReactNode } from "react";
 import Link from "next/link";
-import { BadgeImage } from "@/components/BadgeImage";
+import { BadgeImage, ObjectFace } from "@/components/BadgeImage";
 import { DuelCard, DUEL_EMPTY_COPY } from "@/components/DuelCard";
 import { GroupingToggle } from "@/components/GroupingToggle";
 import { RevealAnimator } from "@/components/RevealAnimator";
@@ -72,12 +72,31 @@ export function CaseView({
     return (
       <Link key={r.family.id} href={`/badge/${r.family.id.toLowerCase()}${ctx}`} aria-label={earned ? undefined : `${r.family.name} ${tier.label}, not yet earned`}>
         <RevealWrap revealKey={revealKey} isNew={revealKey !== null && newly.has(revealKey)} maskSrc={ladderImage(r.family.id, tier.value)}>
-          <BadgeImage
-            src={ladderImageFor(r.family.id, tier.value, earned)}
-            alt={earned ? `${r.family.name} ${tier.label}` : `${r.family.name} ${tier.label}, not yet earned`}
-            earned={earned}
-            size={110}
-          />
+          {r.family.id === "VOLUME" ? (
+            // Object line in the shelf grid: the full-canvas face in a
+            // shield-height box leaves the ink floating at half the
+            // neighbours' presence with the caption far below it
+            // (field report 2026-12-27). The grid therefore renders
+            // the ink-normalised stage, same as the tier strip: ink
+            // height matched to the singles' shelf presence, ink
+            // width capped, caption on the ink's own baseline.
+            <span className="obj-grid">
+              <ObjectFace
+                src={ladderImageFor(r.family.id, tier.value, earned)}
+                alt={earned ? `${r.family.name} ${tier.label}` : `${r.family.name} ${tier.label}, not yet earned`}
+                earned={earned}
+                inkHeight={104}
+                maxInkWidth={152}
+              />
+            </span>
+          ) : (
+            <BadgeImage
+              src={ladderImageFor(r.family.id, tier.value, earned)}
+              alt={earned ? `${r.family.name} ${tier.label}` : `${r.family.name} ${tier.label}, not yet earned`}
+              earned={earned}
+              size={110}
+            />
+          )}
         </RevealWrap>
         <div className="shelf-caption">
           <span className="shelf-name">{r.family.name}</span>

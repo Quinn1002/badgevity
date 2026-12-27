@@ -356,7 +356,7 @@ img {
     grid-template-columns: repeat(3, 1fr);
     gap: 30px 26px;
   }
-  .wrap-wide .shelf-grid .badge-img {
+  .wrap-wide .shelf-grid .badge-img:not(.obj-face) {
     width: 128px !important;
     height: 128px !important;
   }
@@ -374,7 +374,7 @@ img {
   .wrap-wide .shelf-grid-seasonal {
     grid-template-columns: repeat(3, 1fr);
   }
-  .wrap-wide .shelf-grid .badge-img {
+  .wrap-wide .shelf-grid .badge-img:not(.obj-face) {
     width: 144px !important;
     height: 144px !important;
   }
@@ -387,7 +387,7 @@ img {
   .wrap-wide .shelf-grid {
     gap: 42px 38px;
   }
-  .wrap-wide .shelf-grid .badge-img {
+  .wrap-wide .shelf-grid .badge-img:not(.obj-face) {
     width: 152px !important;
     height: 152px !important;
   }
@@ -1497,6 +1497,37 @@ select.workout-select {
   position: relative;
   display: block;
   flex: none;
+}
+
+/* Shelf-grid object faces (Total Volume): the stage is sized to the
+   ink, so the face growth the shelf breakpoints give .badge-img is
+   applied to the stage as a transform instead, about its bottom
+   centre, keeping the ink on the caption's baseline. The matching
+   .badge-img square overrides above exclude .obj-face so the stage
+   geometry is never squashed. */
+.obj-grid {
+  display: block;
+}
+
+@media (min-width: 768px) {
+  .wrap-wide .shelf-grid .obj-stage {
+    transform: scale(1.164);
+    transform-origin: 50% 100%;
+  }
+}
+
+@media (min-width: 1024px) {
+  .wrap-wide .shelf-grid .obj-stage {
+    transform: scale(1.309);
+    transform-origin: 50% 100%;
+  }
+}
+
+@media (min-width: 1440px) {
+  .wrap-wide .shelf-grid .obj-stage {
+    transform: scale(1.382);
+    transform-origin: 50% 100%;
+  }
 }
 
 .obj-stage .obj-face {

@@ -75,7 +75,7 @@ export function slugify(id: string): string {
  * batch replaces artwork under existing filenames. Server-side file reads
  * must strip the query first (see assetFilePath).
  */
-export const BADGE_ASSET_VERSION = "20261227-1";
+export const BADGE_ASSET_VERSION = "20261227-2";
 
 export function assetFilePath(src: string): string {
   return src.split("?")[0].replace(/^\//, "");
