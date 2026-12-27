@@ -54,6 +54,26 @@ export class HevyClient {
     );
   }
 
+  /**
+   * One exercise template (thumbnail resolution for the workout-post
+   * cards). Returns null on 404 (deleted custom template); other
+   * failures throw as HevyApiError for the caller to treat as
+   * transient.
+   */
+  async getExerciseTemplate(
+    templateId: string,
+  ): Promise<{ thumbnail_url?: string | null } | null> {
+    try {
+      return await this.request<{ thumbnail_url?: string | null }>(
+        `/exercise_templates/${encodeURIComponent(templateId)}`,
+        { signal: AbortSignal.timeout(4000) },
+      );
+    } catch (err) {
+      if (err instanceof HevyApiError && err.status === 404) return null;
+      throw err;
+    }
+  }
+
   /** Newest N pages (L1 instant layer). Pages are returned newest-first by the API. */
   async fetchRecentWorkouts(pages: number = L1_PAGES): Promise<HevyWorkout[]> {
     const first = await this.getWorkoutsPage(1);

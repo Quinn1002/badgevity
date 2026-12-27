@@ -1,6 +1,7 @@
 import type { HevyWorkout } from "../hevy/types";
 import { unitLabel } from "./metrics";
 import { num } from "./pr";
+import { monthKeyInZone } from "../tz";
 
 /**
  * Duels: deterministic, read-only challenges generated from the user's own
@@ -33,8 +34,8 @@ const MONTH_NAMES = [
   "July", "August", "September", "October", "November", "December",
 ];
 
-function monthKey(iso: string): string {
-  return iso.slice(0, 7); // YYYY-MM (UTC cut, as everywhere in the engine)
+function monthKey(iso: string, tz: string): string {
+  return tz === "UTC" ? iso.slice(0, 7) : monthKeyInZone(iso, tz);
 }
 
 function lastDayOfMonth(key: string): string {
@@ -55,14 +56,14 @@ function workoutVolumeKg(w: HevyWorkout): number {
   return v;
 }
 
-export function generateDuels(workouts: HevyWorkout[]): Duel[] {
+export function generateDuels(workouts: HevyWorkout[], tz = "UTC"): Duel[] {
   if (workouts.length < 10) return [];
   const sorted = [...workouts].sort((a, b) => a.start_time.localeCompare(b.start_time));
-  const currentKey = monthKey(sorted[sorted.length - 1].start_time);
+  const currentKey = monthKey(sorted[sorted.length - 1].start_time, tz);
 
   const months = new Map<string, { volumeKg: number; sessions: number }>();
   for (const w of sorted) {
-    const key = monthKey(w.start_time);
+    const key = monthKey(w.start_time, tz);
     const entry = months.get(key) ?? { volumeKg: 0, sessions: 0 };
     entry.volumeKg += workoutVolumeKg(w);
     entry.sessions += 1;

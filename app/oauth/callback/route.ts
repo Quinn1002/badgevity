@@ -49,6 +49,7 @@ export async function GET(request: Request) {
     // Re-key the stored tokens under the real user key.
     if (userKey !== provisionalKey) {
       const { getTokenStore } = await import("@/lib/store/token-store");
+      const { TIMEZONE_COOKIE, decodeTimeZoneCookie } = await import("@/lib/tz");
       const store = getTokenStore();
       // A reconnect must not reset connectedAt: FOUNDING is judged
       // against the first connection (lib/engine/judge.ts), so when a
@@ -57,10 +58,16 @@ export async function GET(request: Request) {
       // who reconnected after the contest window closed would lose
       // FOUNDING for good, even if they first connected in time.
       const previous = await store.get(userKey);
+      // Seed the judging timezone from the browser cookie captured on
+      // the way in (components/TimezoneCookie.tsx); on a reconnect the
+      // freshest cookie wins, else the stored zone survives.
+      const timeZone =
+        decodeTimeZoneCookie(cookieStore.get(TIMEZONE_COOKIE)?.value) ??
+        previous?.timeZone;
       const toSave =
         previous && previous.connectedAt < stored.connectedAt
-          ? { ...stored, connectedAt: previous.connectedAt }
-          : stored;
+          ? { ...stored, connectedAt: previous.connectedAt, timeZone }
+          : { ...stored, timeZone: timeZone ?? stored.timeZone };
       await store.save(userKey, toSave);
       await store.delete(provisionalKey);
     }

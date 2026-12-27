@@ -73,6 +73,7 @@ function toStoredTokens(
     username: token.user?.username ?? token.username ?? previous?.username,
     hevyUserId: token.user?.id ?? previous?.hevyUserId,
     connectedAt: previous?.connectedAt ?? now,
+    timeZone: previous?.timeZone,
     updatedAt: now,
   };
 }

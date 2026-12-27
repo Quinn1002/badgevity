@@ -21,6 +21,7 @@ import {
   type UserMetrics,
 } from "./metrics";
 import { judgePRs, num, type PREvent } from "./pr";
+import { hourInZone, monthDayInZone, resolveTimeZone, timeInZone, zonedParts } from "../tz";
 import {
   COVERAGE_EXCLUDED_MUSCLES,
   TEMPLATE_INFO,
@@ -35,8 +36,9 @@ import {
  * Badge faces NEVER carry the earned date (product decision, 2026-12-22) —
  * the date lives only on the detail page, next to the evidence.
  *
- * Dates use the engine-wide UTC day cut (see metrics.ts); aligning to the
- * user's local timezone is still pending before launch.
+ * Dates are judged in the user's own timezone (JudgeContext.timeZone,
+ * captured from their browser); "UTC" remains the fallback for records
+ * that predate capture and for the demo fixture.
  */
 
 export interface BadgeEvidence {
@@ -44,6 +46,15 @@ export interface BadgeEvidence {
   detail: string;
   /** Workout that triggered the award, when applicable. */
   workoutId?: string;
+  /**
+   * Every workout the evidence genuinely rests on, trigger first
+   * (the detail page renders them as workout-post cards, sorted
+   * oldest first at build time). Present only when more than the
+   * trigger workout is part of the evidence (a weekend pair, a
+   * perfect week's sessions, the four seasons, a comeback's
+   * before/after); single-workout evidence relies on workoutId alone.
+   */
+  workoutIds?: string[];
 }
 
 export interface LadderResult {
@@ -73,6 +84,13 @@ export type BadgeResult = LadderResult | SingleResult;
 export interface JudgeContext {
   /** When the user first connected (drives DAY ONE / FOUNDING). */
   connectedAt: string;
+  /**
+   * The user's IANA timezone (e.g. "Asia/Shanghai"), captured from
+   * their browser. Every calendar rule — training days, start hours,
+   * weekends, solar-term windows, duel months — is judged in this
+   * zone. Defaults to "UTC" when absent or invalid.
+   */
+  timeZone?: string;
 }
 
 export interface JudgeOutput {
@@ -132,6 +150,7 @@ function ladderCrossing(
   sorted: HevyWorkout[],
   prEvents: PREvent[],
   tierValue: number,
+  tz: string,
 ): { earnedAt: string; evidence: BadgeEvidence } | null {
   const days = new Set<string>();
   const weekOrdinals = new Set<number>();
@@ -189,8 +208,8 @@ function ladderCrossing(
   };
 
   for (const w of sorted) {
-    days.add(dayKey(w.start_time));
-    weekOrdinals.add(isoWeekKey(w.start_time).ordinal);
+    days.add(dayKey(w.start_time, tz));
+    weekOrdinals.add(isoWeekKey(w.start_time, tz).ordinal);
     sessions += 1;
     const durationSec =
       (new Date(w.end_time).getTime() - new Date(w.start_time).getTime()) / 1000;
@@ -218,7 +237,7 @@ function ladderCrossing(
       return {
         earnedAt: w.start_time,
         evidence: {
-          detail: `Crossed ${fmtNum(tierValue)} ${unitLabel(family.unit, tierValue)}, '${w.title}', ${formatDay(w.start_time)}`,
+          detail: `Crossed ${fmtNum(tierValue)} ${unitLabel(family.unit, tierValue)}, '${w.title}', ${formatDay(w.start_time, tz)}`,
           workoutId: w.id,
         },
       };
@@ -235,8 +254,17 @@ type JudgedSingle = {
 
 const NOT_EARNED: JudgedSingle = { earned: false };
 
-function evidenceFor(w: HevyWorkout, detail: string): BadgeEvidence {
-  return { detail, workoutId: w.id };
+function evidenceFor(
+  w: HevyWorkout,
+  detail: string,
+  also: HevyWorkout[] = [],
+): BadgeEvidence {
+  const ids = [...new Set([w.id, ...also.map((x) => x.id)])];
+  return {
+    detail,
+    workoutId: w.id,
+    ...(ids.length > 1 ? { workoutIds: ids } : {}),
+  };
 }
 
 /** All single-badge detectors, each returning the FIRST qualifying workout. */
@@ -245,6 +273,7 @@ function judgeSingles(
   metrics: UserMetrics,
   prEvents: PREvent[],
   ctx: JudgeContext,
+  tz: string,
 ): Record<string, JudgedSingle> {
   const out: Record<string, JudgedSingle> = {};
   const first = (pred: (w: HevyWorkout) => boolean) => sorted.find(pred);
@@ -294,27 +323,29 @@ function judgeSingles(
             earnedAt: triggerDate,
             evidence: evidenceFor(
               w,
-              `${total} PRs in one workout, '${w.title}', ${formatDay(w.start_time)}`,
+              `${total} PRs in one workout, '${w.title}', ${formatDay(w.start_time, tz)}`,
             ),
           }
         : NOT_EARNED;
   }
 
-  const early = first((w) => new Date(w.start_time).getUTCHours() < 7);
+  const startHour = (w: HevyWorkout) =>
+    tz === "UTC" ? new Date(w.start_time).getUTCHours() : hourInZone(w.start_time, tz);
+  const early = first((w) => startHour(w) < 7);
   out.EARLY_BIRD = early
     ? {
         earned: true,
         earnedAt: early.start_time,
-        evidence: evidenceFor(early, `Started at ${early.start_time.slice(11, 16)}, '${early.title}', ${formatDay(early.start_time)}`),
+        evidence: evidenceFor(early, `Started at ${timeInZone(early.start_time, tz)}, '${early.title}', ${formatDay(early.start_time, tz)}`),
       }
     : NOT_EARNED;
 
-  const owl = first((w) => new Date(w.start_time).getUTCHours() >= 23);
+  const owl = first((w) => startHour(w) >= 23);
   out.NIGHT_OWL = owl
     ? {
         earned: true,
         earnedAt: owl.start_time,
-        evidence: evidenceFor(owl, `Started at ${owl.start_time.slice(11, 16)}, '${owl.title}', ${formatDay(owl.start_time)}`),
+        evidence: evidenceFor(owl, `Started at ${timeInZone(owl.start_time, tz)}, '${owl.title}', ${formatDay(owl.start_time, tz)}`),
       }
     : NOT_EARNED;
 
@@ -322,9 +353,9 @@ function judgeSingles(
   {
     const byWeek = new Map<number, HevyWorkout[]>();
     for (const w of sorted) {
-      const dow = new Date(w.start_time).getUTCDay(); // 0=Sun, 6=Sat
+      const dow = zonedParts(w.start_time, tz).weekday; // 0=Sun, 6=Sat, in the user's zone
       if (dow !== 0 && dow !== 6) continue;
-      const { ordinal } = isoWeekKey(w.start_time);
+      const { ordinal } = isoWeekKey(w.start_time, tz);
       const arr = byWeek.get(ordinal) ?? [];
       arr.push(w);
       byWeek.set(ordinal, arr);
@@ -334,7 +365,8 @@ function judgeSingles(
           earnedAt: w.start_time,
           evidence: evidenceFor(
             w,
-            `${arr.length} sessions across one Sat + Sun (${[...new Set(arr.map((x) => formatDay(x.start_time)))].join(" + ")}), '${w.title}', ${formatDay(w.start_time)}`,
+            `${arr.length} sessions across one Sat + Sun (${[...new Set(arr.map((x) => formatDay(x.start_time, tz)))].join(" + ")}), '${w.title}', ${formatDay(w.start_time, tz)}`,
+            arr.filter((x) => x.id !== w.id),
           ),
         };
         break;
@@ -345,11 +377,16 @@ function judgeSingles(
 
   // PERFECT_WEEK: ≥5 distinct training days inside one ISO week.
   {
-    const byWeek = new Map<number, { key: string; days: Set<string> }>();
+    const byWeek = new Map<
+      number,
+      { key: string; days: Set<string>; list: HevyWorkout[] }
+    >();
     for (const w of sorted) {
-      const { key, ordinal } = isoWeekKey(w.start_time);
-      const entry = byWeek.get(ordinal) ?? { key, days: new Set<string>() };
-      entry.days.add(dayKey(w.start_time));
+      const { key, ordinal } = isoWeekKey(w.start_time, tz);
+      const entry =
+        byWeek.get(ordinal) ?? { key, days: new Set<string>(), list: [] };
+      entry.days.add(dayKey(w.start_time, tz));
+      entry.list.push(w);
       byWeek.set(ordinal, entry);
       if (entry.days.size >= 5) {
         out.PERFECT_WEEK = {
@@ -357,7 +394,8 @@ function judgeSingles(
           earnedAt: w.start_time,
           evidence: evidenceFor(
             w,
-            `${entry.days.size} different training days in ISO week ${key}, '${w.title}', ${formatDay(w.start_time)}`,
+            `${entry.days.size} different training days in ISO week ${key}, '${w.title}', ${formatDay(w.start_time, tz)}`,
+            entry.list.filter((x) => x.id !== w.id),
           ),
         };
         break;
@@ -375,11 +413,20 @@ function judgeSingles(
         (new Date(dayList[i]).getTime() - new Date(dayList[i - 1]).getTime()) /
         86_400_000;
       if (gap >= 30) {
-        const w = first((x) => dayKey(x.start_time) === dayList[i])!;
+        const w = first((x) => dayKey(x.start_time, tz) === dayList[i])!;
+        // The session before the break is half the story: its card
+        // stands next to the return session's.
+        const before = first(
+          (x) => dayKey(x.start_time, tz) === dayList[i - 1],
+        );
         judged = {
           earned: true,
           earnedAt: w.start_time,
-          evidence: evidenceFor(w, `Returned after a ${gap}-day break, '${w.title}', ${formatDay(dayList[i])}`),
+          evidence: evidenceFor(
+            w,
+            `Returned after a ${gap}-day break, '${w.title}', ${formatDay(dayList[i], tz)}`,
+            before ? [before] : [],
+          ),
         };
         break;
       }
@@ -401,7 +448,7 @@ function judgeSingles(
           marathon,
           `${Math.round(
             (new Date(marathon.end_time).getTime() - new Date(marathon.start_time).getTime()) / 60_000,
-          )} minutes, '${marathon.title}', ${formatDay(marathon.start_time)}`,
+          )} minutes, '${marathon.title}', ${formatDay(marathon.start_time, tz)}`,
         ),
       }
     : NOT_EARNED;
@@ -415,7 +462,7 @@ function judgeSingles(
         earnedAt: variety.start_time,
         evidence: evidenceFor(
           variety,
-          `${new Set(variety.exercises.map((e) => e.exercise_template_id)).size} different exercises, '${variety.title}', ${formatDay(variety.start_time)}`,
+          `${new Set(variety.exercises.map((e) => e.exercise_template_id)).size} different exercises, '${variety.title}', ${formatDay(variety.start_time, tz)}`,
         ),
       }
     : NOT_EARNED;
@@ -425,16 +472,16 @@ function judgeSingles(
     ? {
         earned: true,
         earnedAt: photo.start_time,
-        evidence: evidenceFor(photo, `First workout with a photo, '${photo.title}', ${formatDay(photo.start_time)}`),
+        evidence: evidenceFor(photo, `First workout with a photo, '${photo.title}', ${formatDay(photo.start_time, tz)}`),
       }
     : NOT_EARNED;
 
-  const newYear = first((w) => w.start_time.slice(5, 10) === "01-01");
+  const newYear = first((w) => monthDayInZone(w.start_time, tz) === "01-01");
   out.NEW_YEAR_LIFT = newYear
     ? {
         earned: true,
         earnedAt: newYear.start_time,
-        evidence: evidenceFor(newYear, `Trained on New Year's Day, '${newYear.title}', ${formatDay(newYear.start_time)}`),
+        evidence: evidenceFor(newYear, `Trained on New Year's Day, '${newYear.title}', ${formatDay(newYear.start_time, tz)}`),
       }
     : NOT_EARNED;
 
@@ -460,7 +507,7 @@ function judgeSingles(
           earnedAt: w.start_time,
           evidence: evidenceFor(
             w,
-            `${fmtNum(total)} kettlebell reps logged, '${w.title}', ${formatDay(w.start_time)}`,
+            `${fmtNum(total)} kettlebell reps logged, '${w.title}', ${formatDay(w.start_time, tz)}`,
           ),
         };
         break;
@@ -472,19 +519,24 @@ function judgeSingles(
   // ROPES: battle ropes appear in 5 different workouts.
   {
     const seen = new Set<string>();
+    const seenList: HevyWorkout[] = [];
     let judged: JudgedSingle = NOT_EARNED;
     for (const w of sorted) {
       if (!w.exercises.some((ex) => titleOf(ex).includes("Battle Rope"))) {
         continue;
       }
-      seen.add(w.id);
+      if (!seen.has(w.id)) {
+        seen.add(w.id);
+        seenList.push(w);
+      }
       if (seen.size >= 5) {
         judged = {
           earned: true,
           earnedAt: w.start_time,
           evidence: evidenceFor(
             w,
-            `Battle ropes in 5 different workouts, '${w.title}', ${formatDay(w.start_time)}`,
+            `Battle ropes in 5 different workouts, '${w.title}', ${formatDay(w.start_time, tz)}`,
+            seenList.filter((x) => x.id !== w.id),
           ),
         };
         break;
@@ -509,7 +561,7 @@ function judgeSingles(
           ignite,
           `${ignite.exercises.reduce((n, ex) => n + ex.sets.length, 0)} sets in ${Math.round(
             (new Date(ignite.end_time).getTime() - new Date(ignite.start_time).getTime()) / 60_000,
-          )} minutes, '${ignite.title}', ${formatDay(ignite.start_time)}`,
+          )} minutes, '${ignite.title}', ${formatDay(ignite.start_time, tz)}`,
         ),
       }
     : NOT_EARNED;
@@ -531,7 +583,7 @@ function judgeSingles(
           earnedAt: w.start_time,
           evidence: evidenceFor(
             w,
-            `${fmtNum(best)} kg in a single set, '${w.title}', ${formatDay(w.start_time)}`,
+            `${fmtNum(best)} kg in a single set, '${w.title}', ${formatDay(w.start_time, tz)}`,
           ),
         };
         break;
@@ -558,7 +610,7 @@ function judgeSingles(
           earnedAt: w.start_time,
           evidence: evidenceFor(
             w,
-            `${fmtNum(total)} ${label} reps logged, '${w.title}', ${formatDay(w.start_time)}`,
+            `${fmtNum(total)} ${label} reps logged, '${w.title}', ${formatDay(w.start_time, tz)}`,
           ),
         };
         break;
@@ -571,19 +623,24 @@ function judgeSingles(
 
   const workoutsByTitle = (needle: string, target: number, label: string) => {
     const seen = new Set<string>();
+    const seenList: HevyWorkout[] = [];
     let judged: JudgedSingle = NOT_EARNED;
     for (const w of sorted) {
       if (!w.exercises.some((ex) => titleOf(ex).includes(needle))) {
         continue;
       }
-      seen.add(w.id);
+      if (!seen.has(w.id)) {
+        seen.add(w.id);
+        seenList.push(w);
+      }
       if (seen.size >= target) {
         judged = {
           earned: true,
           earnedAt: w.start_time,
           evidence: evidenceFor(
             w,
-            `${label} in ${target} different workouts, '${w.title}', ${formatDay(w.start_time)}`,
+            `${label} in ${target} different workouts, '${w.title}', ${formatDay(w.start_time, tz)}`,
+            seenList.filter((x) => x.id !== w.id),
           ),
         };
         break;
@@ -602,6 +659,7 @@ function judgeLimited(
   badge: SingleBadge,
   sorted: HevyWorkout[],
   ctx: JudgeContext,
+  tz: string,
 ): JudgedSingle {
   if (badge.id === "FOUNDING") {
     const earned = ctx.connectedAt < "2027-01-16T23:59:59Z";
@@ -618,16 +676,29 @@ function judgeLimited(
       : month >= 9 && month <= 11 ? "autumn"
       : "winter";
     const byYear = new Map<string, Set<string>>();
+    const firstOfSeason = new Map<string, HevyWorkout>();
     for (const w of sorted) {
-      const year = w.start_time.slice(0, 4);
+      const p = zonedParts(w.start_time, tz);
+      const year = String(p.year);
+      const season = seasonOf(p.month);
       const set = byYear.get(year) ?? new Set<string>();
-      set.add(seasonOf(Number(w.start_time.slice(5, 7))));
+      set.add(season);
       byYear.set(year, set);
+      const sKey = `${year}:${season}`;
+      if (!firstOfSeason.has(sKey)) firstOfSeason.set(sKey, w);
       if (set.size >= 4) {
+        // One card per season: the first session trained in each.
+        const also = [...set]
+          .map((s) => firstOfSeason.get(`${year}:${s}`)!)
+          .filter((x) => x.id !== w.id);
         return {
           earned: true,
           earnedAt: w.start_time,
-          evidence: evidenceFor(w, `Trained in all four seasons of ${year}, '${w.title}', ${formatDay(w.start_time)}`),
+          evidence: evidenceFor(
+            w,
+            `Trained in all four seasons of ${year}, '${w.title}', ${formatDay(w.start_time, tz)}`,
+            also,
+          ),
         };
       }
     }
@@ -637,24 +708,24 @@ function judgeLimited(
   const hit =
     (badge.window &&
       sorted.find(
-        (w) => dayKey(w.start_time) >= badge.window!.start && dayKey(w.start_time) <= badge.window!.end,
+        (w) => dayKey(w.start_time, tz) >= badge.window!.start && dayKey(w.start_time, tz) <= badge.window!.end,
       )) ||
     (badge.windows &&
       sorted.find((w) =>
         badge.windows!.some(
-          (win) => dayKey(w.start_time) >= win.start && dayKey(w.start_time) <= win.end,
+          (win) => dayKey(w.start_time, tz) >= win.start && dayKey(w.start_time, tz) <= win.end,
         ),
       )) ||
     (badge.recurringWindows &&
       sorted.find((w) => {
-        const md = w.start_time.slice(5, 10);
+        const md = monthDayInZone(w.start_time, tz);
         return badge.recurringWindows!.some((win) => md >= win.start && md <= win.end);
       }));
   return hit
     ? {
         earned: true,
         earnedAt: hit.start_time,
-        evidence: evidenceFor(hit, `'${hit.title}', ${formatDay(hit.start_time)}`),
+        evidence: evidenceFor(hit, `'${hit.title}', ${formatDay(hit.start_time, tz)}`),
       }
     : NOT_EARNED;
 }
@@ -664,7 +735,8 @@ export function judgeBadges(
   ctx: JudgeContext,
 ): JudgeOutput {
   const sorted = [...workouts].sort((a, b) => a.start_time.localeCompare(b.start_time));
-  const metrics = computeMetrics(workouts);
+  const tz = resolveTimeZone(ctx.timeZone);
+  const metrics = computeMetrics(workouts, tz);
   const prEvents = judgePRs(workouts);
   const results: BadgeResult[] = [];
 
@@ -682,7 +754,7 @@ export function judgeBadges(
       earnedTierIndex >= 0 ? family.tiers[earnedTierIndex].value : 0;
     const crossing =
       earnedTierIndex >= 0
-        ? ladderCrossing(family, sorted, prEvents, family.tiers[earnedTierIndex].value)
+        ? ladderCrossing(family, sorted, prEvents, family.tiers[earnedTierIndex].value, tz)
         : null;
     results.push({
       kind: "ladder",
@@ -709,7 +781,7 @@ export function judgeBadges(
     });
   }
 
-  const singles = judgeSingles(sorted, metrics, prEvents, ctx);
+  const singles = judgeSingles(sorted, metrics, prEvents, ctx, tz);
   for (const badge of [...SINGLE_BADGES, ...AI_BADGES]) {
     const judged = singles[badge.id];
     results.push({
@@ -723,7 +795,7 @@ export function judgeBadges(
 
   for (const badge of LIMITED_BADGES) {
     const judged = badge.judgeable
-      ? judgeLimited(badge, sorted, ctx)
+      ? judgeLimited(badge, sorted, ctx, tz)
       : NOT_EARNED;
     results.push({
       kind: "limited",
@@ -749,8 +821,8 @@ export function judgeBadges(
     results,
     prEvents,
     metrics,
-    excavated: excavateBadges(workouts),
-    duels: generateDuels(workouts),
+    excavated: excavateBadges(workouts, tz),
+    duels: generateDuels(workouts, tz),
     earnedCount,
     totalCount,
   };

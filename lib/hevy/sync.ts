@@ -123,6 +123,7 @@ export async function runBackfill(
   seedWorkouts: HevyWorkout[],
   connectedAt: string,
   deps: BackfillDeps = {},
+  timeZone?: string,
 ): Promise<UserSyncState> {
   const store = deps.store ?? getSyncStore();
   const source = await resolveSource(userKey, deps);
@@ -132,7 +133,7 @@ export async function runBackfill(
   const baselineKeys =
     prior.backfill.status === "complete" && prior.earnedKeys.length > 0
       ? prior.earnedKeys
-      : earnedBadgeKeys(judgeBadges(seedWorkouts, { connectedAt }));
+      : earnedBadgeKeys(judgeBadges(seedWorkouts, { connectedAt, timeZone }));
 
   let state: UserSyncState = {
     ...prior,
@@ -168,7 +169,7 @@ export async function runBackfill(
       const batch = remaining.slice(i, i + FETCH_CONCURRENCY);
       const pages = await Promise.all(batch.map((p) => source.getWorkoutsPage(p)));
       const merged = mergeWorkouts(state.workouts, pages.flatMap((pg) => pg.workouts));
-      const keys = earnedBadgeKeys(judgeBadges(merged, { connectedAt }));
+      const keys = earnedBadgeKeys(judgeBadges(merged, { connectedAt, timeZone }));
       state = {
         ...state,
         workouts: merged,
@@ -178,7 +179,7 @@ export async function runBackfill(
       await store.save(userKey, state);
     }
 
-    const finalKeys = earnedBadgeKeys(judgeBadges(state.workouts, { connectedAt }));
+    const finalKeys = earnedBadgeKeys(judgeBadges(state.workouts, { connectedAt, timeZone }));
     state = {
       ...state,
       watermark: startedAt,
@@ -218,13 +219,14 @@ export function kickoffBackfill(
   seedWorkouts: HevyWorkout[],
   connectedAt: string,
   deps: BackfillDeps = {},
+  timeZone?: string,
 ): void {
   if (backfillJobs.has(userKey)) return;
   const store = deps.store ?? getSyncStore();
   void (async () => {
     const state = await store.get(userKey);
     if (state?.backfill.status === "complete") return;
-    const job = runBackfill(userKey, seedWorkouts, connectedAt, deps);
+    const job = runBackfill(userKey, seedWorkouts, connectedAt, deps, timeZone);
     backfillJobs.set(userKey, job);
     try {
       await job;
@@ -253,6 +255,7 @@ export async function runIncrementalSync(
   userKey: string,
   connectedAt: string,
   deps: BackfillDeps = {},
+  timeZone?: string,
 ): Promise<IncrementalResult> {
   const store = deps.store ?? getSyncStore();
   const state = (await store.get(userKey)) ?? emptySyncState();
@@ -264,7 +267,7 @@ export async function runIncrementalSync(
   const events = await source.getWorkoutEvents(state.watermark);
 
   const merged = applyWorkoutEvents(state.workouts, events);
-  const keys = earnedBadgeKeys(judgeBadges(merged, { connectedAt }));
+  const keys = earnedBadgeKeys(judgeBadges(merged, { connectedAt, timeZone }));
   const fresh = diffEarnedKeys(state.earnedKeys, keys);
 
   const next: UserSyncState = {

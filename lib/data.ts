@@ -1,7 +1,16 @@
 import { redirect } from "next/navigation";
+import { cookies } from "next/headers";
 import { after } from "next/server";
 import { DEMO_CONNECTED_AT, DEMO_WORKOUTS } from "./demo";
-import { judgeBadges, type JudgeOutput } from "./engine/judge";
+import {
+  judgeBadges,
+  type JudgeContext,
+  type JudgeOutput,
+} from "./engine/judge";
+import {
+  buildEvidenceCards,
+  type WorkoutCardData,
+} from "./engine/workout-card";
 import { HevyClient } from "./hevy/client";
 import {
   getValidAccessToken,
@@ -18,10 +27,13 @@ import type { HevyWorkout } from "./hevy/types";
 import { getSessionUserKey } from "./session";
 import { getSyncStore } from "./store/sync-store";
 import { getTokenStore, tokenStorePersistsInline } from "./store/token-store";
+import { TIMEZONE_COOKIE, decodeTimeZoneCookie, resolveTimeZone } from "./tz";
 
 export interface AlbumData {
   source: "live" | "demo";
   username?: string;
+  /** The timezone all judging and date display ran in (IANA name). */
+  timeZone: string;
   output: JudgeOutput;
   /** Sync phase for the UI （同步中状态， 规格 §3.3) and the /api/sync poll. */
   sync: SyncStatusView;
@@ -33,6 +45,22 @@ export interface AlbumData {
   newlyEarnedKeys: string[];
   /** Most recent workouts (newest first, max 10) — the mount page picks a target workout from this list. */
   recentWorkouts: { id: string; title: string; start_time: string }[];
+  /**
+   * Workout-post card payloads for every workout some badge's evidence
+   * cites, keyed by workout id (lib/engine/workout-card.ts). The badge
+   * detail page renders the cited ones under "Why you earned it".
+   */
+  evidenceCards: Record<string, WorkoutCardData>;
+}
+
+/** Judge one history and build its evidence cards in the same pass. */
+function judged(
+  workouts: HevyWorkout[],
+  ctx: JudgeContext,
+  tz: string,
+): { output: JudgeOutput; evidenceCards: Record<string, WorkoutCardData> } {
+  const output = judgeBadges(workouts, ctx);
+  return { output, evidenceCards: buildEvidenceCards(workouts, output, tz) };
 }
 
 /**
@@ -150,6 +178,36 @@ export async function loadAlbumData(
     return { status: "ok", data: loadDemoAlbumData() };
   }
 
+  // --- Timezone resolution --------------------------------------------------
+  // Judging runs in the user's own timezone. The freshest source is the
+  // badgevity_tz cookie, which the browser rewrites from Intl on every
+  // page view (components/TimezoneCookie.tsx); the token record is the
+  // persistent copy, backfilled here the first time a zone shows up or
+  // whenever the browser reports a different one (travel). Records with
+  // neither judge in UTC, exactly as before this change.
+  let tz = resolveTimeZone(stored.timeZone);
+  try {
+    const cookieTz = decodeTimeZoneCookie(
+      (await cookies()).get(TIMEZONE_COOKIE)?.value,
+    );
+    if (cookieTz) tz = cookieTz;
+  } catch {
+    // No cookie scope (should not happen on the page path): keep the
+    // record's zone.
+  }
+  if (tz !== stored.timeZone) {
+    const toStore = { ...stored, timeZone: tz };
+    stored = toStore;
+    after(async () => {
+      try {
+        await store.save(userKey, toStore);
+      } catch (err) {
+        console.error("Timezone backfill save failed", err);
+      }
+    });
+  }
+  const judgeCtx = { connectedAt: stored.connectedAt, timeZone: tz };
+
   // --- Refresh gate -------------------------------------------------------
   // The access token is expired (or within the 60s safety margin
   // getValidAccessToken uses). What happens next depends on the store:
@@ -184,14 +242,15 @@ export async function loadAlbumData(
 
     if (syncState?.backfill.status === "complete") {
       try {
-        const { state } = await runIncrementalSync(userKey, stored.connectedAt);
+        const { state } = await runIncrementalSync(userKey, stored.connectedAt, {}, tz);
         scheduleProactiveRefresh(userKey, stored.expiresAt);
         return {
           status: "ok",
           data: {
             source: "live",
+            timeZone: tz,
             username: stored.username,
-            output: judgeBadges(state.workouts, { connectedAt: stored.connectedAt }),
+            ...judged(state.workouts, judgeCtx, tz),
             sync: toSyncStatusView(state),
             newlyEarnedKeys: state.newlyEarnedKeys,
             recentWorkouts: recentWorkoutsOf(state.workouts),
@@ -204,8 +263,9 @@ export async function loadAlbumData(
           status: "ok",
           data: {
             source: "live",
+            timeZone: tz,
             username: stored.username,
-            output: judgeBadges(syncState.workouts, { connectedAt: stored.connectedAt }),
+            ...judged(syncState.workouts, judgeCtx, tz),
             sync: toSyncStatusView(syncState),
             newlyEarnedKeys: syncState.newlyEarnedKeys,
             recentWorkouts: recentWorkoutsOf(syncState.workouts),
@@ -223,15 +283,16 @@ export async function loadAlbumData(
     // when the prerender completes (Cache Components), and the backfill
     // must not need cookie access later anyway.
     after(() =>
-      kickoffBackfill(userKey, workouts, stored.connectedAt, { source: client }),
+      kickoffBackfill(userKey, workouts, stored.connectedAt, { source: client }, tz),
     );
     scheduleProactiveRefresh(userKey, stored.expiresAt);
     return {
       status: "ok",
       data: {
         source: "live",
+        timeZone: tz,
         username: stored.username,
-        output: judgeBadges(workouts, { connectedAt: stored.connectedAt }),
+        ...judged(workouts, judgeCtx, tz),
         sync: {
           phase: "backfilling",
           fetchedWorkouts: workouts.length,
@@ -252,10 +313,9 @@ export async function loadAlbumData(
         status: "ok",
         data: {
           source: "live",
+          timeZone: tz,
           username: stored.username,
-          output: judgeBadges(cachedState.workouts, {
-            connectedAt: stored.connectedAt,
-          }),
+          ...judged(cachedState.workouts, judgeCtx, tz),
           sync: {
             phase: "failed",
             fetchedWorkouts: cachedState.workouts.length,
@@ -286,8 +346,13 @@ export async function loadAlbumData(
 export function loadDemoAlbumData(): AlbumData {
   return {
     source: "demo",
+    timeZone: "UTC",
     username: "demo",
-    output: judgeBadges(DEMO_WORKOUTS, { connectedAt: DEMO_CONNECTED_AT }),
+    ...judged(
+      DEMO_WORKOUTS,
+      { connectedAt: DEMO_CONNECTED_AT, timeZone: "UTC" },
+      "UTC",
+    ),
     sync: DEMO_SYNC,
     newlyEarnedKeys: [],
     recentWorkouts: recentWorkoutsOf(DEMO_WORKOUTS),

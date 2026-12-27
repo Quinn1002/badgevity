@@ -2,6 +2,7 @@ import type { HevyWorkout } from "../hevy/types";
 import { dayKey, formatDay } from "./metrics";
 import { num } from "./pr";
 import { templateTitle } from "./templates";
+import { hourInZone } from "../tz";
 
 /**
  * Archaeology layer: pattern detectors that excavate personalised badges
@@ -12,7 +13,8 @@ import { templateTitle } from "./templates";
  * Counting conventions (deliberately different from PR judging):
  * - Volume / reps replay includes warmup sets: these milestones measure
  *   total work done, not records.
- * - Days and start hours use the engine-wide UTC cut (metrics.ts note).
+ * - Days and start hours use the user's own timezone (lib/tz.ts),
+ *   threaded through as `tz` like everywhere else in the engine.
  * - At most ONE badge per detector family: the most representative hit.
  *   When one workout crosses both the highest volume and highest reps
  *   milestone, they merge into a single badge (prototype §1.1).
@@ -96,7 +98,7 @@ function highestCrossing(
   return best;
 }
 
-export function excavateBadges(workouts: HevyWorkout[]): ExcavatedBadge[] {
+export function excavateBadges(workouts: HevyWorkout[], tz = "UTC"): ExcavatedBadge[] {
   const sorted = [...workouts].sort((a, b) => a.start_time.localeCompare(b.start_time));
   if (sorted.length === 0) return [];
   const totals = sorted.map(workoutTotals);
@@ -109,7 +111,7 @@ export function excavateBadges(workouts: HevyWorkout[]): ExcavatedBadge[] {
   const merged = volCross && repCross && volCross.workout.id === repCross.workout.id;
   if (volCross) {
     const w = volCross.workout;
-    const day = formatDay(w.start_time);
+    const day = formatDay(w.start_time, tz);
     out.push({
       id: `arch-volume-${volCross.milestone.value}`,
       name: volCross.milestone.words,
@@ -125,7 +127,7 @@ export function excavateBadges(workouts: HevyWorkout[]): ExcavatedBadge[] {
   }
   if (repCross && !merged) {
     const w = repCross.workout;
-    const day = formatDay(w.start_time);
+    const day = formatDay(w.start_time, tz);
     out.push({
       id: `arch-reps-${repCross.milestone.value}`,
       name: repCross.milestone.words,
@@ -139,13 +141,13 @@ export function excavateBadges(workouts: HevyWorkout[]): ExcavatedBadge[] {
   }
 
   // ③ The comeback: largest gap (≥30 days) between consecutive training days.
-  const days = [...new Set(sorted.map((w) => dayKey(w.start_time)))].sort();
+  const days = [...new Set(sorted.map((w) => dayKey(w.start_time, tz)))].sort();
   let bestGap: { days: number; returnWorkout: HevyWorkout; prevDay: string } | null = null;
   for (let i = 1; i < days.length; i++) {
     const gap =
       (new Date(days[i]).getTime() - new Date(days[i - 1]).getTime()) / 86_400_000;
     if (gap >= 30 && (!bestGap || gap > bestGap.days)) {
-      const returnWorkout = sorted.find((w) => dayKey(w.start_time) === days[i])!;
+      const returnWorkout = sorted.find((w) => dayKey(w.start_time, tz) === days[i])!;
       bestGap = { days: gap, returnWorkout, prevDay: days[i - 1] };
     }
   }
@@ -154,10 +156,10 @@ export function excavateBadges(workouts: HevyWorkout[]): ExcavatedBadge[] {
     out.push({
       id: `arch-comeback-${bestGap.days}`,
       name: `Back After ${bestGap.days} Days`,
-      story: `After ${bestGap.days} days away, the longest break in your history, you came back with '${w.title}' on ${formatDay(w.start_time)}.`,
+      story: `After ${bestGap.days} days away, the longest break in your history, you came back with '${w.title}' on ${formatDay(w.start_time, tz)}.`,
       earnedAt: w.start_time,
       evidence: {
-        detail: `${bestGap.days}-day gap after ${formatDay(bestGap.prevDay)}, returned with '${w.title}', ${formatDay(w.start_time)}`,
+        detail: `${bestGap.days}-day gap after ${formatDay(bestGap.prevDay, tz)}, returned with '${w.title}', ${formatDay(w.start_time, tz)}`,
         workoutId: w.id,
       },
     });
@@ -212,10 +214,10 @@ export function excavateBadges(workouts: HevyWorkout[]): ExcavatedBadge[] {
     out.push({
       id: `arch-exercise-${bestExercise.id}-${bestExercise.milestone}`,
       name: `${title} × ${bestExercise.milestone}`,
-      story: `No fanfare, just reps: '${w.title}' on ${formatDay(w.start_time)} took your lifetime ${title} total past ${bestExercise.milestone} reps (now ${fmt(bestExercise.total)}).`,
+      story: `No fanfare, just reps: '${w.title}' on ${formatDay(w.start_time, tz)} took your lifetime ${title} total past ${bestExercise.milestone} reps (now ${fmt(bestExercise.total)}).`,
       earnedAt: w.start_time,
       evidence: {
-        detail: `Crossed ${bestExercise.milestone} lifetime reps of ${title}, '${w.title}', ${formatDay(w.start_time)}`,
+        detail: `Crossed ${bestExercise.milestone} lifetime reps of ${title}, '${w.title}', ${formatDay(w.start_time, tz)}`,
         workoutId: w.id,
       },
     });
@@ -225,7 +227,7 @@ export function excavateBadges(workouts: HevyWorkout[]): ExcavatedBadge[] {
   if (sorted.length >= 10) {
     const hourCounts = new Map<number, number>();
     for (const w of sorted) {
-      const h = new Date(w.start_time).getUTCHours();
+      const h = tz === "UTC" ? new Date(w.start_time).getUTCHours() : hourInZone(w.start_time, tz);
       hourCounts.set(h, (hourCounts.get(h) ?? 0) + 1);
     }
     let modalHour = -1;
@@ -240,7 +242,7 @@ export function excavateBadges(workouts: HevyWorkout[]): ExcavatedBadge[] {
       let earned: HevyWorkout | undefined;
       for (const w of sorted) {
         seen += 1;
-        if (new Date(w.start_time).getUTCHours() === modalHour) modalSeen += 1;
+        if ((tz === "UTC" ? new Date(w.start_time).getUTCHours() : hourInZone(w.start_time, tz)) === modalHour) modalSeen += 1;
         if (seen >= 10 && modalSeen / seen >= 0.6) { earned = w; break; }
       }
       out.push({
@@ -259,7 +261,7 @@ export function excavateBadges(workouts: HevyWorkout[]): ExcavatedBadge[] {
   // ⑥ Twice in a day: first day with ≥2 workouts.
   const byDay = new Map<string, HevyWorkout[]>();
   for (const w of sorted) {
-    const d = dayKey(w.start_time);
+    const d = dayKey(w.start_time, tz);
     const arr = byDay.get(d) ?? [];
     arr.push(w);
     byDay.set(d, arr);
@@ -269,10 +271,10 @@ export function excavateBadges(workouts: HevyWorkout[]): ExcavatedBadge[] {
       out.push({
         id: `arch-twice-${day}`,
         name: "Twice in a Day",
-        story: `Two sessions in one day: ${ws.map((w) => `'${w.title}'`).join(" and ")} on ${formatDay(day)}.`,
+        story: `Two sessions in one day: ${ws.map((w) => `'${w.title}'`).join(" and ")} on ${formatDay(day, tz)}.`,
         earnedAt: ws[ws.length - 1].start_time,
         evidence: {
-          detail: `${ws.length} workouts on ${formatDay(day)}, ${ws.map((w) => `'${w.title}'`).join(", ")}`,
+          detail: `${ws.length} workouts on ${formatDay(day, tz)}, ${ws.map((w) => `'${w.title}'`).join(", ")}`,
           workoutId: ws[ws.length - 1].id,
         },
       });

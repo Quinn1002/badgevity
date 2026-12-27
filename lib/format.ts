@@ -12,13 +12,20 @@ export function formatNum(n: number): string {
   return (Math.round(n * 10) / 10).toLocaleString("en-US");
 }
 
-/** ISO timestamp → "Apr 17, 2026". Returns "" for unparseable input. */
-export function formatDate(iso: string): string {
+/**
+ * ISO timestamp → "Apr 17, 2026" in the given timezone (the user's own
+ * for live data; the demo fixture judges and displays in UTC). A bare
+ * day key ("2026-04-17") is a calendar label, not an instant, so it is
+ * rendered as that exact date regardless of zone. Returns "" for
+ * unparseable input.
+ */
+export function formatDate(iso: string, timeZone = "UTC"): string {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return "";
   return d.toLocaleDateString("en-US", {
     month: "short",
     day: "numeric",
     year: "numeric",
+    timeZone: iso.length === 10 ? "UTC" : timeZone,
   });
 }

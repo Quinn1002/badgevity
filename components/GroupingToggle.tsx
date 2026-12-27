@@ -5,7 +5,7 @@ import { useState, type ReactNode } from "react";
 /**
  * Shelf grouping switch for the Case (/album and /demo): the same
  * medals regrouped by type (Milestones / Special / Seasonal) or by
- * material (Shields / Enamel / Sticker / Embroidery / Illustration). Both
+ * material (Shields / Enamel / Sticker / Embroidery). Both
  * arrangements are rendered on the server and passed in as elements;
  * the switch only chooses which one is mounted, so regrouping is
  * instant and never refetches. Every medal appears exactly once in

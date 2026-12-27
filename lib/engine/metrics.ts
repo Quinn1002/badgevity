@@ -1,15 +1,17 @@
 import type { HevyWorkout } from "../hevy/types";
 import { num } from "./pr";
 import { COVERAGE_EXCLUDED_MUSCLES, templateMuscle } from "./templates";
+import { dayKeyInZone, hourInZone } from "../tz";
 
 /**
  * Aggregate metrics over a user's full workout history.
  * All functions are pure and re-runnable — judging must be reproducible
  * from the same payload (规格 §1.2: 判定结果可复算、可解释).
  *
- * Timezone note: Hevy timestamps are ISO strings; day/week bucketing below
- * uses the timestamp's own date portion. Aligning to the user's local
- * timezone is a TODO before public launch.
+ * Timezone: day/week bucketing and start hours are computed in the
+ * user's own timezone (lib/tz.ts), threaded through as `tz`. The
+ * default "UTC" is only the fallback for records that predate
+ * timezone capture, and the demo fixture's authored zone.
  */
 
 /** Catalog units are simple plurals ("weeks", "sessions"); "kg" has no plural form. */
@@ -52,31 +54,35 @@ export interface UserMetrics {
   workoutDates: string[];
 }
 
-export function dayKey(iso: string): string {
-  return iso.slice(0, 10);
+export function dayKey(iso: string, tz = "UTC"): string {
+  return tz === "UTC" ? iso.slice(0, 10) : dayKeyInZone(iso, tz);
 }
 
 /**
  * Display form of a day ("Mar 23, 2026"), matching lib/format's formatDate.
  * Evidence strings are built here in the engine, so they format dates at
- * the source instead of leaking the raw dayKey (Q9). UTC, because dayKey
- * itself is the timestamp's UTC date portion.
+ * the source instead of leaking the raw dayKey (Q9). A bare day key
+ * (length 10) is already a calendar date in the judging zone, so it is
+ * rendered as that exact date; a full timestamp is rendered in `tz`.
  */
-export function formatDay(iso: string): string {
+export function formatDay(iso: string, tz = "UTC"): string {
   const d = new Date(iso.length === 10 ? `${iso}T00:00:00Z` : iso);
   if (Number.isNaN(d.getTime())) return iso.slice(0, 10);
   return d.toLocaleDateString("en-US", {
     month: "short",
     day: "numeric",
     year: "numeric",
-    timeZone: "UTC",
+    timeZone: iso.length === 10 ? "UTC" : tz,
   });
 }
 
-/** ISO week key like "2026-W52" (UTC-based, good enough for streak bucketing). */
-export function isoWeekKey(iso: string): { key: string; ordinal: number } {
-  const d = new Date(iso);
-  const date = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()));
+/**
+ * ISO week key like "2026-W52" for the calendar date in `tz`. The week
+ * arithmetic runs on the zoned day key treated as a UTC date, which is
+ * exactly the ISO week of that local calendar date.
+ */
+export function isoWeekKey(iso: string, tz = "UTC"): { key: string; ordinal: number } {
+  const date = new Date(`${dayKey(iso, tz)}T00:00:00Z`);
   const dayNum = (date.getUTCDay() + 6) % 7; // Mon=0
   date.setUTCDate(date.getUTCDate() - dayNum + 3); // Thursday of this week
   const isoYear = date.getUTCFullYear();
@@ -91,7 +97,7 @@ export function isoWeekKey(iso: string): { key: string; ordinal: number } {
   };
 }
 
-export function computeMetrics(workouts: HevyWorkout[]): UserMetrics {
+export function computeMetrics(workouts: HevyWorkout[], tz = "UTC"): UserMetrics {
   const sorted = [...workouts].sort((a, b) => a.start_time.localeCompare(b.start_time));
 
   const days = new Set<string>();
@@ -110,11 +116,11 @@ export function computeMetrics(workouts: HevyWorkout[]): UserMetrics {
   let hasPhotoWorkout = false;
 
   for (const w of sorted) {
-    days.add(dayKey(w.start_time));
-    weekOrdinals.add(isoWeekKey(w.start_time).ordinal);
+    days.add(dayKey(w.start_time, tz));
+    weekOrdinals.add(isoWeekKey(w.start_time, tz).ordinal);
 
     const start = new Date(w.start_time);
-    const hour = start.getUTCHours();
+    const hour = tz === "UTC" ? start.getUTCHours() : hourInZone(w.start_time, tz);
     if (hour < 7) hasEarlyBird = true;
     if (hour >= 23) hasNightOwl = true;
 

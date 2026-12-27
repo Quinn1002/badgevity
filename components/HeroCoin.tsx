@@ -26,14 +26,19 @@ import { ladderDisplayScale } from "./badge-assets";
  *
  * Material follows the artwork (directive 2026-12-25): metal tilts with
  * a glint, enamel softens the tilt and widens the glaze, and the
- * sticker material (SURGE, 2026-12-26) gets no glint at all — a tap
- * peels its bottom-right corner up a few degrees and settles it back,
- * with a fold shade across the lifted corner instead of a gloss band.
- * The embroidery material (the solar-term patches, 2026-12-26) is
- * cloth, not metal, and gets the plainest flourish of all: no gloss
- * band, no tilt, no added graphic element — a tap just presses the
- * patch a little and lets it settle, matte. (A stitch-ring flourish
- * was built for it first and rejected in review as fussy.)
+ * sticker material (SURGE, 2026-12-26) gets no glint at all. Its first
+ * tap flourish tilted the whole face a few degrees around the
+ * bottom-right corner, which read on device as just "it moves a bit";
+ * since 2026-12-27 the sticker's corner itself lifts: a second copy of
+ * the face, clipped to the corner triangle, folds up around the fold
+ * line and brightens toward the paper back while the fold shade
+ * deepens on the base beneath it, then settles flat (globals.css,
+ * sticker-lift). The embroidery material (the solar-term patches)
+ * inherits the retired whole-face tilt as its tap flourish (owner
+ * directive, 2026-12-27), still with no gloss band and no added
+ * element — the tilt is transform-only and matte. (Embroidery's
+ * earlier plain press, and before it a stitch-ring flourish rejected
+ * as fussy, are retired.)
  */
 export function HeroCoin({
   src,
@@ -154,6 +159,17 @@ export function HeroCoin({
           {material === "embroidery" ? null : (
             <span className="hero-coin-gloss" aria-hidden="true" />
           )}
+          {material === "sticker" ? (
+            <span className="hero-coin-flap" aria-hidden="true">
+              <BadgeImage
+                src={src}
+                alt=""
+                earned={earned}
+                size={Math.round(size * ladderDisplayScale(src))}
+                boost={false}
+              />
+            </span>
+          ) : null}
         </span>
       </span>
     </button>

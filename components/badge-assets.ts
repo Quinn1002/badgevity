@@ -75,7 +75,7 @@ export function slugify(id: string): string {
  * batch replaces artwork under existing filenames. Server-side file reads
  * must strip the query first (see assetFilePath).
  */
-export const BADGE_ASSET_VERSION = "20261226-14";
+export const BADGE_ASSET_VERSION = "20261227-1";
 
 export function assetFilePath(src: string): string {
   return src.split("?")[0].replace(/^\//, "");
@@ -102,22 +102,35 @@ export function ladderUnearnedImage(
   return `/badges/ladder/${familyId.toLowerCase()}-${tierValue}-unearned.png?v=${BADGE_ASSET_VERSION}`;
 }
 
-/** Earned state picks the file: earned art, or the baked variant. */
+/**
+ * Earned state picks the file: earned art, or the baked variant.
+ * The Volume object line is the exception (see the note above
+ * ladderUnearnedImage): it ships no -unearned files at all, so an
+ * unearned volume tier must resolve to the plain face and let the
+ * CSS filter do the muting. Returning the variant path here 404s
+ * and blanks the detail hero for every unearned volume tier
+ * (field report 2026-12-27: whale, plane and tower would not open).
+ */
 export function ladderImageFor(
   familyId: string,
   tierValue: number,
   earned: boolean,
 ): string {
-  return earned
-    ? ladderImage(familyId, tierValue)
-    : ladderUnearnedImage(familyId, tierValue);
+  if (earned || familyId.toUpperCase() === "VOLUME") {
+    return ladderImage(familyId, tierValue);
+  }
+  return ladderUnearnedImage(familyId, tierValue);
 }
 
 /**
- * Total Volume is the object line (2026-12-26): die-cut objects on the
- * same 1024x1484 canvas as the shields, but an object occupies far less
- * of the canvas than a shield face does, so at equal layout size the
- * objects read visibly smaller in the grid (field report 2026-12-26).
+ * Total Volume is the object line (2026-12-26; re-issued as die-cut
+ * STICKERS 2026-12-27 — same six objects, sticker craft: white die-cut
+ * border, matte paper, one notch simpler; the family registers as
+ * sticker material everywhere material is named). Die-cut objects on
+ * the same 1024x1484 canvas as the shields, but an object occupies far
+ * less of the canvas than a shield face does, so at equal layout size
+ * the objects read visibly smaller in the grid (field report
+ * 2026-12-26).
  * Display surfaces compensate with this per-tier factor, derived from
  * each PNG's measured alpha bbox against the shield ink footprint
  * (0.96 of canvas width, 0.99 of canvas height):
@@ -133,11 +146,16 @@ export const OBJECT_LADDER_SCALE: Record<string, number> = {
   // whose ink stays inside the shelf grid's column gaps at every
   // breakpoint (ink width 0.762 * 1.45 = 1.105 of the cell, about 5% of
   // transparent-canvas overflow per side, inside the 18-32px gaps;
-  // ink height 0.274 * 1.45 = 0.397, far clear of the caption).
+  // ink height 0.280 * 1.45 = 0.406, far clear of the caption).
   "volume-50000": 1.45,
   "volume-100000": 1.14,
   "volume-500000": 1.05,
-  "volume-1000000": 1.31,
+  // 2026-12-27: re-derived for the sticker re-issue. The tower's ink
+  // grew on the new master (0.721 x 0.755 -> 0.769 x 0.802 of canvas),
+  // so the formula value drops 1.31 -> 1.23 to hold the same shelf
+  // footprint. The other five tiers re-measured within 0.014 of their
+  // old ink boxes and keep their factors.
+  "volume-1000000": 1.23,
 };
 
 /** Display scale for a ladder face src; 1 for shields and singles. */
@@ -169,12 +187,16 @@ export interface ObjectInkBox {
 }
 
 export const OBJECT_INK_BOX: Record<string, ObjectInkBox> = {
-  "volume-1000": { left: 0.197, top: 0.418, width: 0.605, height: 0.29, bottom: 0.292 },
-  "volume-10000": { left: 0.158, top: 0.344, width: 0.684, height: 0.364, bottom: 0.292 },
-  "volume-50000": { left: 0.119, top: 0.433, width: 0.762, height: 0.274, bottom: 0.292 },
-  "volume-100000": { left: 0.08, top: 0.345, width: 0.84, height: 0.239, bottom: 0.416 },
-  "volume-500000": { left: 0.041, top: 0.27, width: 0.918, height: 0.391, bottom: 0.34 },
-  "volume-1000000": { left: 0.14, top: 0.146, width: 0.721, height: 0.755, bottom: 0.099 },
+  // Re-measured 2026-12-27 on the sticker re-issue masters (shipped
+  // palette PNGs, alpha bbox): five tiers within 0.014 of the original
+  // illustration measurements; the tower's ink grew (see the scale
+  // note above).
+  "volume-1000": { left: 0.197, top: 0.406, width: 0.605, height: 0.301, bottom: 0.292 },
+  "volume-10000": { left: 0.158, top: 0.341, width: 0.684, height: 0.367, bottom: 0.292 },
+  "volume-50000": { left: 0.119, top: 0.427, width: 0.762, height: 0.28, bottom: 0.292 },
+  "volume-100000": { left: 0.08, top: 0.338, width: 0.84, height: 0.253, bottom: 0.408 },
+  "volume-500000": { left: 0.041, top: 0.265, width: 0.918, height: 0.398, bottom: 0.336 },
+  "volume-1000000": { left: 0.115, top: 0.099, width: 0.769, height: 0.802, bottom: 0.099 },
 };
 
 export interface ObjectFaceLayout {

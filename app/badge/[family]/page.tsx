@@ -13,7 +13,18 @@ import { PinSheet, type AttachWorkout } from "@/components/PinSheet";
 import { PosterButton } from "@/components/PosterButton";
 import { TopBar } from "@/components/SiteChrome";
 import { Toast } from "@/components/Toast";
-import { loadAlbumData, loadDemoAlbumData } from "@/lib/data";
+import { WorkoutCards } from "@/components/WorkoutCards";
+import {
+  loadAlbumData,
+  loadDemoAlbumData,
+  type AlbumData,
+} from "@/lib/data";
+import {
+  cardsForEvidence,
+  type WorkoutCardData,
+} from "@/lib/engine/workout-card";
+import { resolveTemplateThumbs } from "@/lib/hevy/template-thumbs";
+import { getSessionUserKey } from "@/lib/session";
 import { formatDate, formatNum } from "@/lib/format";
 import {
   AI_BADGES,
@@ -158,6 +169,36 @@ async function ToastFromParams({
   return <Toast code={toast} />;
 }
 
+interface EvidenceView {
+  cards: WorkoutCardData[];
+  thumbs: Record<string, string | null>;
+}
+
+/**
+ * The workout-post cards one badge's evidence rests on, with exercise
+ * thumbnails resolved (live context only; the demo lifter has no
+ * connection to resolve against, so demo cards render placeholders).
+ * Best-effort by construction: a failed resolution degrades to
+ * placeholders, never to a failed page.
+ */
+async function evidenceView(
+  data: AlbumData,
+  ev?: { workoutId?: string; workoutIds?: string[] } | string,
+): Promise<EvidenceView> {
+  const cards =
+    typeof ev === "string"
+      ? []
+      : cardsForEvidence(data.evidenceCards, ev);
+  if (cards.length === 0) return { cards, thumbs: {} };
+  const templateIds = [
+    ...new Set(cards.flatMap((c) => c.exercises.map((e) => e.templateId))),
+  ];
+  const userKey =
+    data.source === "live" ? await getSessionUserKey() : null;
+  const thumbs = await resolveTemplateThumbs(userKey, templateIds);
+  return { cards, thumbs };
+}
+
 async function BadgeDetail({
   params,
   searchParams,
@@ -179,7 +220,10 @@ async function BadgeDetail({
       (item) => item.id && slugify(item.id) === key,
     );
     if (excavatedDemo) {
-      return <ExcavatedDetail item={excavatedDemo} username={username} />;
+      const demoEvidence = await evidenceView(data, excavatedDemo.evidence);
+      return (
+        <ExcavatedDetail item={excavatedDemo} username={username} evidence={demoEvidence} />
+      );
     }
     const demoResult = output.results.find((r) =>
       r.kind === "ladder"
@@ -187,10 +231,11 @@ async function BadgeDetail({
         : slugify(r.badge.id) === key,
     );
     if (!demoResult) notFound();
+    const demoEvidence = await evidenceView(data, demoResult.evidence);
     return demoResult.kind === "ladder" ? (
-      <LadderDetail result={demoResult} username={username} workouts={[]} tierParam={tier} demoCtx />
+      <LadderDetail result={demoResult} username={username} workouts={[]} tierParam={tier} demoCtx evidence={demoEvidence} />
     ) : (
-      <SingleDetail result={demoResult} username={username} workouts={[]} demoCtx />
+      <SingleDetail result={demoResult} username={username} workouts={[]} demoCtx evidence={demoEvidence} />
     );
   }
   const loaded = await loadAlbumData({ returnTo });
@@ -209,7 +254,10 @@ async function BadgeDetail({
     (item) => item.id && slugify(item.id) === key,
   );
   if (excavated) {
-    return <ExcavatedDetail item={excavated} username={username} />;
+    const excavatedEvidence = await evidenceView(data, excavated.evidence);
+    return (
+      <ExcavatedDetail item={excavated} username={username} timeZone={data.timeZone} evidence={excavatedEvidence} />
+    );
   }
 
   const result = output.results.find((r) =>
@@ -219,10 +267,11 @@ async function BadgeDetail({
   );
   if (!result) notFound();
 
+  const liveEvidence = await evidenceView(data, result.evidence);
   return result.kind === "ladder" ? (
-    <LadderDetail result={result} username={username} workouts={workouts} tierParam={tier} />
+    <LadderDetail result={result} username={username} workouts={workouts} tierParam={tier} timeZone={data.timeZone} evidence={liveEvidence} />
   ) : (
-    <SingleDetail result={result} username={username} workouts={workouts} />
+    <SingleDetail result={result} username={username} workouts={workouts} timeZone={data.timeZone} evidence={liveEvidence} />
   );
 }
 
@@ -235,9 +284,9 @@ function StatusPill({ earned }: { earned: boolean }) {
   );
 }
 
-function EarnedDate({ iso }: { iso?: string }) {
+function EarnedDate({ iso, timeZone = "UTC" }: { iso?: string; timeZone?: string }) {
   if (!iso) return null;
-  const date = formatDate(iso);
+  const date = formatDate(iso, timeZone);
   if (!date) return null;
   return (
     <p className="small tnum" style={{ marginTop: 10 }}>
@@ -246,13 +295,39 @@ function EarnedDate({ iso }: { iso?: string }) {
   );
 }
 
-/** Why you earned it: plain text under a small label — deliberately unboxed. */
-function WhyEarned({ detail }: { detail?: string | null }) {
-  if (!detail) return null;
+/**
+ * Why you earned it: the evidence one-liner under a small label, and
+ * beneath it the workout(s) the evidence cites, rendered as Hevy-style
+ * post cards (owner directive, 2026-12-27 — the evidence IS a link to
+ * a historical workout, so it should look like one). Badges whose
+ * evidence cites no workout (Day One, Founding) keep the text alone.
+ */
+function WhyEarned({
+  detail,
+  username,
+  evidence,
+}: {
+  detail?: string | null;
+  username?: string;
+  evidence?: EvidenceView;
+}) {
+  const cards = evidence?.cards ?? [];
+  if (!detail && cards.length === 0) return null;
   return (
     <section style={{ marginTop: 36 }}>
       <div className="detail-label">Why you earned it</div>
-      <p style={{ fontSize: 16, lineHeight: 1.6, maxWidth: "60ch" }}>{detail}</p>
+      {detail ? (
+        <p style={{ fontSize: 16, lineHeight: 1.6, maxWidth: "60ch" }}>
+          {detail}
+        </p>
+      ) : null}
+      {cards.length > 0 ? (
+        <WorkoutCards
+          username={username}
+          cards={cards}
+          thumbs={evidence?.thumbs ?? {}}
+        />
+      ) : null}
     </section>
   );
 }
@@ -266,6 +341,7 @@ function Actions({
   workouts,
   pinnable = true,
   pinNote,
+  timeZone = "UTC",
 }: {
   earned: boolean;
   badgeKey: string;
@@ -275,6 +351,7 @@ function Actions({
   workouts: AttachWorkout[];
   pinnable?: boolean;
   pinNote?: string;
+  timeZone?: string;
 }) {
   return (
     <div
@@ -304,6 +381,7 @@ function Actions({
           badgeName={badgeName}
           imageSrc={imageSrc}
           workouts={workouts}
+          timeZone={timeZone}
         />
       ) : null}
     </div>
@@ -316,12 +394,16 @@ function LadderDetail({
   workouts,
   tierParam,
   demoCtx = false,
+  timeZone = "UTC",
+  evidence,
 }: {
   result: LadderResult;
   username?: string;
   workouts: AttachWorkout[];
   tierParam?: string;
   demoCtx?: boolean;
+  timeZone?: string;
+  evidence?: EvidenceView;
 }) {
   const { family } = result;
   const earnedIdx = result.earnedTierIndex;
@@ -339,6 +421,11 @@ function LadderDetail({
   const tier = family.tiers[viewIdx];
   const tierEarned = viewIdx <= earnedIdx;
   const isTopTier = hasEarned && viewIdx === earnedIdx;
+  // Holding the family's final tier, and looking at it: the one state
+  // that celebrates a step above the rest (owner directive,
+  // 2026-12-27) — gold ambient, a bigger entrance, a gold headline.
+  const topHeld =
+    hasEarned && earnedIdx === family.tiers.length - 1 && viewIdx === earnedIdx;
   const explicitTier = Number.isInteger(parsed) && parsed >= 0 && parsed < family.tiers.length;
   const image = ladderImageFor(family.id, tier.value, tierEarned);
   const topImage = hasEarned
@@ -349,9 +436,9 @@ function LadderDetail({
     tier.value > 0 ? Math.min(1, Math.max(0, result.current / tier.value)) : 0;
 
   return (
-    <div style={{ marginTop: 28 }}>
+    <div style={{ marginTop: 28 }} className={topHeld ? "top-held" : undefined}>
       <div className="detail-hero-img" style={{ display: "flex", justifyContent: "center" }}>
-        <HeroCoin src={image} alt={`${family.name} ${tier.label}`} earned={tierEarned} size={208} material="metal" shaped />
+        <HeroCoin src={image} alt={`${family.name} ${tier.label}`} earned={tierEarned} size={topHeld ? 232 : 208} material={family.id === "VOLUME" ? "sticker" : "metal"} shaped />
       </div>
 
       <div className="detail-rise detail-rise-1" style={{ textAlign: "center", marginTop: 20 }}>
@@ -365,7 +452,7 @@ function LadderDetail({
           {tier.label}
           {tier.equivalent ? `, ${tier.equivalent}` : ""}
         </p>
-        {isTopTier ? <EarnedDate iso={result.earnedAt} /> : null}
+        {isTopTier ? <EarnedDate iso={result.earnedAt} timeZone={timeZone} /> : null}
         {!tierEarned && explicitTier ? (
           <div style={{ maxWidth: 420, margin: "18px auto 0", textAlign: "left" }}>
             <div className="progress">
@@ -382,7 +469,13 @@ function LadderDetail({
       </div>
 
       <div className="detail-rise detail-rise-2">
-        {isTopTier ? <WhyEarned detail={result.evidence?.detail} /> : null}
+        {isTopTier ? (
+          <WhyEarned
+            detail={result.evidence?.detail}
+            username={username}
+            evidence={evidence}
+          />
+        ) : null}
 
         {!explicitTier && result.next ? (
           <section style={{ marginTop: 36 }}>
@@ -424,8 +517,8 @@ function LadderDetail({
             </div>
           </section>
         ) : null}
-        {!explicitTier && !result.next ? (
-          <p style={{ fontSize: 16, marginTop: 36, textAlign: "center" }}>
+        {topHeld ? (
+          <p className="top-held-line font-display">
             You hold the top medal in this set.
           </p>
         ) : null}
@@ -480,6 +573,7 @@ function LadderDetail({
         username={username}
         imageSrc={topImage}
         workouts={workouts}
+        timeZone={timeZone}
       />
     </div>
   );
@@ -490,11 +584,15 @@ function SingleDetail({
   username,
   workouts,
   demoCtx = false,
+  timeZone = "UTC",
+  evidence,
 }: {
   result: SingleResult;
   username?: string;
   workouts: AttachWorkout[];
   demoCtx?: boolean;
+  timeZone?: string;
+  evidence?: EvidenceView;
 }) {
   const { badge } = result;
   const image = singleImage(badge.id);
@@ -513,10 +611,14 @@ function SingleDetail({
         <p className="body-text centered" style={{ margin: "12px auto 0" }}>
           {badge.condition}
         </p>
-        {result.earned ? <EarnedDate iso={result.earnedAt} /> : null}
+        {result.earned ? <EarnedDate iso={result.earnedAt} timeZone={timeZone} /> : null}
       </div>
       <div className="detail-rise detail-rise-2">
-        <WhyEarned detail={result.evidence?.detail} />
+        <WhyEarned
+          detail={result.evidence?.detail}
+          username={username}
+          evidence={evidence}
+        />
       </div>
       <Actions
         earned={result.earned}
@@ -531,6 +633,7 @@ function SingleDetail({
         username={username}
         imageSrc={image}
         workouts={workouts}
+        timeZone={timeZone}
       />
     </div>
   );
@@ -539,9 +642,13 @@ function SingleDetail({
 function ExcavatedDetail({
   item,
   username,
+  timeZone = "UTC",
+  evidence: evidenceCards,
 }: {
   item: ExcavatedBadge;
   username?: string;
+  timeZone?: string;
+  evidence?: EvidenceView;
 }) {
   const image = singleImage("ARCHAEOLOGY");
   const evidence = evidenceText(item.evidence);
@@ -565,10 +672,10 @@ function ExcavatedDetail({
             {item.story}
           </p>
         ) : null}
-        <EarnedDate iso={item.earnedAt} />
+        <EarnedDate iso={item.earnedAt} timeZone={timeZone} />
       </div>
       <div className="detail-rise detail-rise-2">
-        <WhyEarned detail={evidence} />
+        <WhyEarned detail={evidence} username={username} evidence={evidenceCards} />
       </div>
       {/* Excavated medals have no catalogue key the attach endpoint can
           resolve, so there is no Pin button here — Poster only. */}
@@ -580,6 +687,7 @@ function ExcavatedDetail({
         imageSrc={image}
         workouts={[]}
         pinnable={false}
+        timeZone={timeZone}
       />
     </div>
   );

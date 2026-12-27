@@ -30,11 +30,13 @@ export function PinSheet({
   badgeName,
   imageSrc,
   workouts,
+  timeZone = "UTC",
 }: {
   badgeKey: string;
   badgeName: string;
   imageSrc: string;
   workouts: AttachWorkout[];
+  timeZone?: string;
 }) {
   const [open, setOpen] = useState(false);
   const [closing, setClosing] = useState(false);
@@ -215,7 +217,7 @@ export function PinSheet({
                 >
                   {workouts.map((w) => (
                     <option key={w.id} value={w.id}>
-                      {w.title}, {formatDate(w.start_time)}
+                      {w.title}, {formatDate(w.start_time, timeZone)}
                     </option>
                   ))}
                 </select>

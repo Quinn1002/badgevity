@@ -29,10 +29,11 @@ import {
  *
  * The medal shelves carry a grouping switch (GroupingToggle): By type
  * (Milestones / Special / Seasonal) or By material (Shields / Enamel /
- * Sticker / Embroidery / Illustration, per the badge-assets registry; the
- * Total Volume object line forms its own group under its form name).
- * Every medal appears exactly once in each arrangement; From Your
- * History and The Duel sit outside the switch.
+ * Sticker / Embroidery, per the badge-assets registry; the Total
+ * Volume object line belongs to the Sticker group since its 2026-12-27
+ * re-issue as die-cut stickers). Every medal appears exactly once in
+ * each arrangement; From Your History and The Duel sit outside the
+ * switch.
  */
 export function CaseView({
   data,
@@ -144,16 +145,20 @@ export function CaseView({
       tiles: allSingles.filter((r) => singleMaterial(r.badge.id) === "enamel").map(singleTile),
     },
     {
+      // The Total Volume line joined the sticker family when its
+      // objects were re-issued as die-cut stickers (2026-12-27); its
+      // tile rides at the end of the Sticker shelf, and the old
+      // Illustration group is retired (empty groups are filtered
+      // below regardless).
       title: "Sticker",
-      tiles: allSingles.filter((r) => singleMaterial(r.badge.id) === "sticker").map(singleTile),
+      tiles: [
+        ...allSingles.filter((r) => singleMaterial(r.badge.id) === "sticker").map(singleTile),
+        ...ladders.filter((r) => r.family.id === "VOLUME").map(ladderTile),
+      ],
     },
     {
       title: "Embroidery",
       tiles: allSingles.filter((r) => singleMaterial(r.badge.id) === "embroidery").map(singleTile),
-    },
-    {
-      title: "Illustration",
-      tiles: ladders.filter((r) => r.family.id === "VOLUME").map(ladderTile),
     },
   ];
   const materialView = (

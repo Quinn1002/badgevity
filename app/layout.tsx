@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Archivo, Libre_Franklin } from "next/font/google";
+import { TimezoneCookie } from "@/components/TimezoneCookie";
 import "./globals.css";
 
 const archivo = Archivo({
@@ -40,7 +41,10 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className={`${archivo.variable} ${libreFranklin.variable}`}>
-      <body>{children}</body>
+      <body>
+        <TimezoneCookie />
+        {children}
+      </body>
     </html>
   );
 }

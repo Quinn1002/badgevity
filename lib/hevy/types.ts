@@ -85,5 +85,12 @@ export interface StoredTokens {
   hevyUserId?: string;
   /** First time this user connected — DAY ONE / FOUNDING badges judge from this. */
   connectedAt: string;
+  /**
+   * The user's IANA timezone, captured from their browser. All calendar
+   * judging and evidence display runs in this zone (lib/tz.ts). Absent
+   * on records that predate capture; those judge in UTC until the next
+   * visit backfills it.
+   */
+  timeZone?: string;
   updatedAt: string;
 }

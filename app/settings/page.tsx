@@ -61,7 +61,7 @@ async function SettingsContent() {
           Connected as <strong>@{stored.username ?? userKey}</strong>
         </p>
         <p className="small tnum" style={{ marginTop: 8 }}>
-          Live, since {formatDate(stored.connectedAt)}
+          Live, since {formatDate(stored.connectedAt, stored.timeZone ?? "UTC")}
         </p>
         <p style={{ marginTop: 16 }}>
           <Link
