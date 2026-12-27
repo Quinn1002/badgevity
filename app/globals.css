@@ -831,93 +831,32 @@ select.workout-select {
   }
 }
 
-/* --- Top of the set (2026-12-27) -------------------------------------------
-   Holding a family's final tier is the one state that celebrates a
-   step above the rest: a gold ambient behind the hero, a bigger
-   entrance with one gold ring burst, and the "top medal" line promoted
-   from body text to a gold display headline. Gold here is the top
-   tier's own colour (the same #d4af37 as the gold tier and its focus
-   halo), not a new accent. One-shot only, no loop, no ambient motion;
-   reduced motion keeps the static glow and drops every animation. */
-.top-held .detail-hero-img {
-  position: relative;
-  animation: detail-in-top 0.85s cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-
-.top-held .detail-hero-img::before {
-  content: "";
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  width: 360px;
-  height: 360px;
-  transform: translate(-50%, -50%);
-  background: radial-gradient(
-    circle,
-    rgba(212, 175, 55, 0.3) 0%,
-    rgba(212, 175, 55, 0.1) 45%,
-    rgba(212, 175, 55, 0) 68%
-  );
-  pointer-events: none;
-}
-
-.top-held .detail-hero-img::after {
-  content: "";
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  width: 252px;
-  height: 252px;
-  margin: -126px 0 0 -126px;
-  border-radius: 50%;
-  border: 2px solid rgba(212, 175, 55, 0.75);
-  animation: top-ring 1s ease-out 0.15s both;
-  pointer-events: none;
-}
-
-@keyframes detail-in-top {
-  0% {
-    opacity: 0;
-    transform: scale(0.9) translateY(12px);
-  }
-  55% {
-    opacity: 1;
-    transform: scale(1.045) translateY(0);
-  }
-  100% {
-    opacity: 1;
-    transform: scale(1) translateY(0);
-  }
-}
-
-@keyframes top-ring {
-  from {
-    transform: scale(0.82);
-    opacity: 0.85;
-  }
-  to {
-    transform: scale(1.38);
-    opacity: 0;
-  }
-}
-
+/* --- Top of the set (2026-12-27, redone same day) --------------------------
+   Holding a family's final tier, and looking at it, is celebrated by
+   one short firework volley around the hero on page entry (canvas,
+   components/TopTierFireworks.tsx — a few bursts, then done; never a
+   loop, never intercepts taps). The medal itself keeps its regular
+   size and entrance, and the "top medal" line is plain white bold
+   text: no gold, no glow, no ring (an earlier gold-ambient treatment
+   was built and rejected by the owner within the day). Reduced
+   motion: no fireworks, the line alone remains. */
 .top-held-line {
   margin-top: 36px;
   text-align: center;
-  font-size: 23px;
-  font-weight: 900;
-  line-height: 1.3;
-  color: #d4af37;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.4;
+  color: #fff;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .top-held .detail-hero-img {
-    animation: none;
-  }
-  .top-held .detail-hero-img::after {
-    animation: none;
-    opacity: 0;
-  }
+.top-fireworks {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: min(94vw, 520px);
+  height: 360px;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
 }
 
 /* --- Hero coin tap flourish (detail page, 2026-12-25) ---------------------
@@ -1272,14 +1211,15 @@ select.workout-select {
 
 /* --- Evidence cards (2026-12-27) ------------------------------------------
    "Why you earned it" renders as cards, never a text line above them:
-   cited workouts as simplified Hevy-style posts (monogram header, no
-   avatar exists in the API; title; a Time / Volume / Records stats
-   row — no exercise rows), aggregate findings as a summary card in
-   the same shell (headline + key facts). Several cards stack as a
-   deck: sheet edges peek under the top card and one tap unfolds the
-   rest (grid-rows transition, no measuring). Only transform /
-   opacity / grid-rows animate. Labels are normal case throughout —
-   all-caps micro-labels read as machine-made (owner directive). */
+   every badge's evidence is the cited workouts rendered as simplified
+   Hevy-style posts (monogram header, no avatar exists in the API;
+   date in the header; title large; a Time / Volume / Records stats
+   row — no exercise rows, no descriptive headline). Several cards
+   stack as a deck: sheet edges peek under the top card and one tap
+   unfolds the rest (grid-rows transition, no measuring). Only
+   transform / opacity / grid-rows animate. Labels are normal case
+   throughout — all-caps micro-labels read as machine-made (owner
+   directive). */
 .post-stack {
   margin-top: 16px;
   text-align: left;

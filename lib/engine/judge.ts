@@ -41,30 +41,14 @@ import {
  * that predate capture and for the demo fixture.
  */
 
-/**
- * Structured form of an aggregate finding, for the detail page's
- * summary card (owner directive, 2026-12-27: when a card renders, the
- * evidence text line goes away — so a finding whose essence is an
- * aggregate (a streak, a lifetime total, a time-of-day pattern) states
- * itself inside a card instead: a headline plus a few key facts).
- */
-export interface EvidenceSummary {
-  /** The finding's key framing, e.g. "Back after a 66-day break". */
-  headline: string;
-  /** 2–4 key numbers / facts, label + value, taken at the judge site. */
-  facts: { label: string; value: string }[];
-}
-
 export interface BadgeEvidence {
-  /** Human-readable one-liner, e.g. "Crossed 50,000 kg, 'Push Day', May 20, 2026". */
-  detail: string;
   /**
-   * Aggregate findings carry a summary card payload; the detail page
-   * renders it (plus any cited workout cards) INSTEAD of the detail
-   * text line. Plain workout citations leave this unset — the workout
-   * card alone tells their story.
+   * Human-readable one-liner, e.g. "Crossed 50,000 kg, 'Push Day', May 20, 2026".
+   * Rendered on the detail page ONLY as the fallback for evidence no
+   * workout card could be built for — when a card renders, the text
+   * line does not (owner directive, 2026-12-27).
    */
-  summary?: EvidenceSummary;
+  detail: string;
   /** Workout that triggered the award, when applicable. */
   workoutId?: string;
   /**
@@ -299,28 +283,17 @@ function judgeSingles(
   const out: Record<string, JudgedSingle> = {};
   const first = (pred: (w: HevyWorkout) => boolean) => sorted.find(pred);
 
+  // DAY_ONE rests on the connection itself, not on any workout: its
+  // evidence stays the plain text line (no card can be built for it).
   out.DAY_ONE = {
     earned: true,
     earnedAt: ctx.connectedAt,
     evidence: {
       detail: "Connected Hevy to Badgevity",
-      summary: {
-        headline: "Connected Hevy to Badgevity",
-        facts: [
-          { label: "Connected", value: formatDay(ctx.connectedAt, tz) },
-          {
-            label: "Workouts on record",
-            value: fmtNum(metrics.sessions),
-          },
-        ],
-      },
     },
   };
 
   const firstPR = prEvents[0];
-  const firstPRWorkout = firstPR
-    ? sorted.find((x) => x.id === firstPR.workoutId)
-    : undefined;
   out.FIRST_PR = firstPR
     ? {
         earned: true,
@@ -328,40 +301,6 @@ function judgeSingles(
         evidence: {
           detail: `First ${firstPR.type} PR, ${firstPR.value}`,
           workoutId: firstPR.workoutId,
-          summary: {
-            headline: "Your first personal record",
-            facts: [
-              {
-                label: "Type",
-                value:
-                  firstPR.type === "weight"
-                    ? "Max weight"
-                    : firstPR.type === "e1rm"
-                      ? "Estimated 1RM"
-                      : "Most reps",
-              },
-              {
-                label: "Value",
-                value:
-                  firstPR.type === "reps"
-                    ? `${fmtNum(firstPR.value)} reps${
-                        firstPR.weightKg
-                          ? ` at ${fmtNum(firstPR.weightKg)} kg`
-                          : ""
-                      }`
-                    : `${fmtNum(firstPR.value)} kg`,
-              },
-              ...(firstPRWorkout
-                ? [
-                    { label: "Workout", value: firstPRWorkout.title },
-                    {
-                      label: "Date",
-                      value: formatDay(firstPRWorkout.start_time, tz),
-                    },
-                  ]
-                : []),
-            ],
-          },
         },
       }
     : NOT_EARNED;
@@ -406,17 +345,7 @@ function judgeSingles(
     ? {
         earned: true,
         earnedAt: early.start_time,
-        evidence: {
-          ...evidenceFor(early, `Started at ${timeInZone(early.start_time, tz)}, '${early.title}', ${formatDay(early.start_time, tz)}`),
-          summary: {
-            headline: "Started before 07:00",
-            facts: [
-              { label: "Started", value: timeInZone(early.start_time, tz) },
-              { label: "Workout", value: early.title },
-              { label: "Date", value: formatDay(early.start_time, tz) },
-            ],
-          },
-        },
+        evidence: evidenceFor(early, `Started at ${timeInZone(early.start_time, tz)}, '${early.title}', ${formatDay(early.start_time, tz)}`),
       }
     : NOT_EARNED;
 
@@ -425,17 +354,7 @@ function judgeSingles(
     ? {
         earned: true,
         earnedAt: owl.start_time,
-        evidence: {
-          ...evidenceFor(owl, `Started at ${timeInZone(owl.start_time, tz)}, '${owl.title}', ${formatDay(owl.start_time, tz)}`),
-          summary: {
-            headline: "Started at 23:00 or later",
-            facts: [
-              { label: "Started", value: timeInZone(owl.start_time, tz) },
-              { label: "Workout", value: owl.title },
-              { label: "Date", value: formatDay(owl.start_time, tz) },
-            ],
-          },
-        },
+        evidence: evidenceFor(owl, `Started at ${timeInZone(owl.start_time, tz)}, '${owl.title}', ${formatDay(owl.start_time, tz)}`),
       }
     : NOT_EARNED;
 
@@ -512,29 +431,11 @@ function judgeSingles(
         judged = {
           earned: true,
           earnedAt: w.start_time,
-          evidence: {
-            ...evidenceFor(
-              w,
-              `Returned after a ${gap}-day break, '${w.title}', ${formatDay(dayList[i], tz)}`,
-              before ? [before] : [],
-            ),
-            summary: {
-              headline: `Back after a ${gap}-day break`,
-              facts: [
-                { label: "Days away", value: `${gap}` },
-                ...(before
-                  ? [
-                      {
-                        label: "Last session before",
-                        value: formatDay(before.start_time, tz),
-                      },
-                    ]
-                  : []),
-                { label: "Returned with", value: w.title },
-                { label: "Date", value: formatDay(w.start_time, tz) },
-              ],
-            },
-          },
+          evidence: evidenceFor(
+            w,
+            `Returned after a ${gap}-day break, '${w.title}', ${formatDay(dayList[i], tz)}`,
+            before ? [before] : [],
+          ),
         };
         break;
       }
@@ -571,20 +472,10 @@ function judgeSingles(
     ? {
         earned: true,
         earnedAt: variety.start_time,
-        evidence: {
-          ...evidenceFor(
-            variety,
-            `${varietyCount} different exercises, '${variety.title}', ${formatDay(variety.start_time, tz)}`,
-          ),
-          summary: {
-            headline: "10 or more exercises in one workout",
-            facts: [
-              { label: "Exercises", value: `${varietyCount}` },
-              { label: "Workout", value: variety.title },
-              { label: "Date", value: formatDay(variety.start_time, tz) },
-            ],
-          },
-        },
+        evidence: evidenceFor(
+          variety,
+          `${varietyCount} different exercises, '${variety.title}', ${formatDay(variety.start_time, tz)}`,
+        ),
       }
     : NOT_EARNED;
 
@@ -626,20 +517,10 @@ function judgeSingles(
         judged = {
           earned: true,
           earnedAt: w.start_time,
-          evidence: {
-            ...evidenceFor(
-              w,
-              `${fmtNum(total)} kettlebell reps logged, '${w.title}', ${formatDay(w.start_time, tz)}`,
-            ),
-            summary: {
-              headline: "500 kettlebell reps logged",
-              facts: [
-                { label: "Kettlebell reps", value: fmtNum(total) },
-                { label: "Crossed in", value: w.title },
-                { label: "Date", value: formatDay(w.start_time, tz) },
-              ],
-            },
-          },
+          evidence: evidenceFor(
+            w,
+            `${fmtNum(total)} kettlebell reps logged, '${w.title}', ${formatDay(w.start_time, tz)}`,
+          ),
         };
         break;
       }
@@ -696,21 +577,10 @@ function judgeSingles(
     ? {
         earned: true,
         earnedAt: ignite.start_time,
-        evidence: {
-          ...evidenceFor(
-            ignite,
-            `${igniteSets} sets in ${igniteMinutes} minutes, '${ignite.title}', ${formatDay(ignite.start_time, tz)}`,
-          ),
-          summary: {
-            headline: "20 or more sets inside an hour",
-            facts: [
-              { label: "Sets", value: `${igniteSets}` },
-              { label: "Time", value: `${igniteMinutes} min` },
-              { label: "Workout", value: ignite.title },
-              { label: "Date", value: formatDay(ignite.start_time, tz) },
-            ],
-          },
-        },
+        evidence: evidenceFor(
+          ignite,
+          `${igniteSets} sets in ${igniteMinutes} minutes, '${ignite.title}', ${formatDay(ignite.start_time, tz)}`,
+        ),
       }
     : NOT_EARNED;
 
@@ -719,38 +589,21 @@ function judgeSingles(
     let judged: JudgedSingle = NOT_EARNED;
     for (const w of sorted) {
       let best = 0;
-      let bestExercise = "";
       for (const ex of w.exercises) {
         for (const s of ex.sets) {
           if (s.type === "warmup") continue;
           const weight = num(s.weight_kg) ?? 0;
-          if (weight > best) {
-            best = weight;
-            bestExercise = titleOf(ex);
-          }
+          if (weight > best) best = weight;
         }
       }
       if (best >= 100) {
         judged = {
           earned: true,
           earnedAt: w.start_time,
-          evidence: {
-            ...evidenceFor(
-              w,
-              `${fmtNum(best)} kg in a single set, '${w.title}', ${formatDay(w.start_time, tz)}`,
-            ),
-            summary: {
-              headline: "A single set at 100 kg or more",
-              facts: [
-                { label: "Heaviest set", value: `${fmtNum(best)} kg` },
-                ...(bestExercise
-                  ? [{ label: "Exercise", value: bestExercise }]
-                  : []),
-                { label: "Workout", value: w.title },
-                { label: "Date", value: formatDay(w.start_time, tz) },
-              ],
-            },
-          },
+          evidence: evidenceFor(
+            w,
+            `${fmtNum(best)} kg in a single set, '${w.title}', ${formatDay(w.start_time, tz)}`,
+          ),
         };
         break;
       }
@@ -774,23 +627,10 @@ function judgeSingles(
         judged = {
           earned: true,
           earnedAt: w.start_time,
-          evidence: {
-            ...evidenceFor(
-              w,
-              `${fmtNum(total)} ${label} reps logged, '${w.title}', ${formatDay(w.start_time, tz)}`,
-            ),
-            summary: {
-              headline: `${fmtNum(target)} ${label} reps logged`,
-              facts: [
-                {
-                  label: `${label[0].toUpperCase()}${label.slice(1)} reps`,
-                  value: fmtNum(total),
-                },
-                { label: "Crossed in", value: w.title },
-                { label: "Date", value: formatDay(w.start_time, tz) },
-              ],
-            },
-          },
+          evidence: evidenceFor(
+            w,
+            `${fmtNum(total)} ${label} reps logged, '${w.title}', ${formatDay(w.start_time, tz)}`,
+          ),
         };
         break;
       }
@@ -842,19 +682,14 @@ function judgeLimited(
 ): JudgedSingle {
   if (badge.id === "FOUNDING") {
     const earned = ctx.connectedAt < "2027-01-16T23:59:59Z";
+    // Like DAY_ONE, FOUNDING rests on the connection, not a workout:
+    // its evidence stays the plain text line (no card can be built).
     return earned
       ? {
           earned,
           earnedAt: ctx.connectedAt,
           evidence: {
             detail: "Connected during the Hevy Labs contest window",
-            summary: {
-              headline: "Connected during the Hevy Labs contest window",
-              facts: [
-                { label: "Connected", value: formatDay(ctx.connectedAt, tz) },
-                { label: "Window", value: "Through Jan 16, 2027" },
-              ],
-            },
           },
         }
       : NOT_EARNED;

@@ -3,7 +3,6 @@ import { dayKey, formatDay } from "./metrics";
 import { num } from "./pr";
 import { templateTitle } from "./templates";
 import { hourInZone } from "../tz";
-import type { EvidenceSummary } from "./judge";
 
 /**
  * Archaeology layer: pattern detectors that excavate personalised badges
@@ -26,7 +25,7 @@ export interface ExcavatedBadge {
   name: string;
   story: string;
   earnedAt: string;
-  evidence: { detail: string; workoutId?: string; summary?: EvidenceSummary };
+  evidence: { detail: string; workoutId?: string };
 }
 
 const VOLUME_MILESTONES: { value: number; words: string }[] = [
@@ -123,24 +122,6 @@ export function excavateBadges(workouts: HevyWorkout[], tz = "UTC"): ExcavatedBa
       evidence: {
         detail: `Crossed ${fmt(volCross.milestone.value)} kg, '${w.title}', ${day}`,
         workoutId: w.id,
-        summary: {
-          headline: merged
-            ? `Crossed ${fmt(volCross.milestone.value)} kg and ${fmt(repCross!.milestone.value)} reps in one session`
-            : `Lifetime volume crossed ${fmt(volCross.milestone.value)} kg`,
-          facts: merged
-            ? [
-                { label: "Volume after", value: `${fmt(volCross.after)} kg` },
-                { label: "Reps crossed", value: fmt(repCross!.milestone.value) },
-                { label: "Workout", value: w.title },
-                { label: "Date", value: day },
-              ]
-            : [
-                { label: "Before", value: `${fmt(volCross.before)} kg` },
-                { label: "After", value: `${fmt(volCross.after)} kg` },
-                { label: "Workout", value: w.title },
-                { label: "Date", value: day },
-              ],
-        },
       },
     });
   }
@@ -155,15 +136,6 @@ export function excavateBadges(workouts: HevyWorkout[], tz = "UTC"): ExcavatedBa
       evidence: {
         detail: `Crossed ${fmt(repCross.milestone.value)} reps, '${w.title}', ${day}`,
         workoutId: w.id,
-        summary: {
-          headline: `Lifetime reps crossed ${fmt(repCross.milestone.value)}`,
-          facts: [
-            { label: "Before", value: fmt(repCross.before) },
-            { label: "After", value: fmt(repCross.after) },
-            { label: "Workout", value: w.title },
-            { label: "Date", value: day },
-          ],
-        },
       },
     });
   }
@@ -189,15 +161,6 @@ export function excavateBadges(workouts: HevyWorkout[], tz = "UTC"): ExcavatedBa
       evidence: {
         detail: `${bestGap.days}-day gap after ${formatDay(bestGap.prevDay, tz)}, returned with '${w.title}', ${formatDay(w.start_time, tz)}`,
         workoutId: w.id,
-        summary: {
-          headline: `Back after ${bestGap.days} days away`,
-          facts: [
-            { label: "Days away", value: `${bestGap.days}` },
-            { label: "Previous session", value: formatDay(bestGap.prevDay, tz) },
-            { label: "Returned with", value: w.title },
-            { label: "Date", value: formatDay(w.start_time, tz) },
-          ],
-        },
       },
     });
   }
@@ -256,14 +219,6 @@ export function excavateBadges(workouts: HevyWorkout[], tz = "UTC"): ExcavatedBa
       evidence: {
         detail: `Crossed ${bestExercise.milestone} lifetime reps of ${title}, '${w.title}', ${formatDay(w.start_time, tz)}`,
         workoutId: w.id,
-        summary: {
-          headline: `Crossed ${bestExercise.milestone} lifetime reps of ${title}`,
-          facts: [
-            { label: "Lifetime reps", value: fmt(bestExercise.total) },
-            { label: "Crossed in", value: w.title },
-            { label: "Date", value: formatDay(w.start_time, tz) },
-          ],
-        },
       },
     });
   }
@@ -298,19 +253,6 @@ export function excavateBadges(workouts: HevyWorkout[], tz = "UTC"): ExcavatedBa
         evidence: {
           detail: `${modalCount}/${sorted.length} workouts started at ${String(modalHour).padStart(2, "0")}:00`,
           workoutId: earned?.id,
-          summary: {
-            headline: `The ${String(modalHour).padStart(2, "0")}:00 lifter`,
-            facts: [
-              {
-                label: `Workouts started at ${String(modalHour).padStart(2, "0")}:00`,
-                value: `${modalCount} of ${sorted.length}`,
-              },
-              {
-                label: "Share",
-                value: `${Math.round((modalCount / sorted.length) * 100)}%`,
-              },
-            ],
-          },
         },
       });
     }
@@ -334,17 +276,6 @@ export function excavateBadges(workouts: HevyWorkout[], tz = "UTC"): ExcavatedBa
         evidence: {
           detail: `${ws.length} workouts on ${formatDay(day, tz)}, ${ws.map((w) => `'${w.title}'`).join(", ")}`,
           workoutId: ws[ws.length - 1].id,
-          summary: {
-            headline: "Two workouts in one day",
-            facts: [
-              { label: "Date", value: formatDay(day, tz) },
-              { label: "Sessions", value: `${ws.length}` },
-              {
-                label: "Workouts",
-                value: ws.map((w) => w.title).join(" and "),
-              },
-            ],
-          },
         },
       });
       break;

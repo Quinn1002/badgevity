@@ -13,10 +13,8 @@ import { PinSheet, type AttachWorkout } from "@/components/PinSheet";
 import { PosterButton } from "@/components/PosterButton";
 import { TopBar } from "@/components/SiteChrome";
 import { Toast } from "@/components/Toast";
-import {
-  EvidenceCards,
-  type EvidenceCardItem,
-} from "@/components/WorkoutCards";
+import { TopTierFireworks } from "@/components/TopTierFireworks";
+import { EvidenceCards } from "@/components/WorkoutCards";
 import {
   loadAlbumData,
   loadDemoAlbumData,
@@ -24,7 +22,6 @@ import {
 } from "@/lib/data";
 import {
   cardsForEvidence,
-  ladderEvidenceSummary,
   type WorkoutCardData,
 } from "@/lib/engine/workout-card";
 import { formatDate, formatNum } from "@/lib/format";
@@ -35,7 +32,6 @@ import {
   SINGLE_BADGES,
 } from "@/lib/engine/catalog";
 import type {
-  EvidenceSummary,
   LadderResult,
   SingleResult,
 } from "@/lib/engine/judge";
@@ -176,57 +172,33 @@ async function ToastFromParams({
 }
 
 interface EvidenceView {
-  /** The summary card payload, when the evidence is an aggregate finding. */
-  summary?: EvidenceSummary;
-  /** Simplified workout cards for the workouts the evidence cites. */
+  /** Simplified workout-post cards for the workouts the evidence cites. */
   cards: WorkoutCardData[];
 }
 
 /**
- * The evidence cards one badge rests on. An aggregate finding renders
- * as its summary card alone; a workout citation renders as simplified
- * workout cards. Synchronous and total: a cited workout the history no
- * longer holds simply drops out, and the caller falls back to the
- * evidence text line only when no card of either kind remains.
+ * The evidence cards one badge rests on: the cited workouts' posts —
+ * for a ladder, the single workout that crossed the tier. Synchronous
+ * and total: a cited workout the history no longer holds simply drops
+ * out, and the caller falls back to the evidence text line only when
+ * no card remains.
  */
 function evidenceView(
   data: AlbumData,
   ev?: {
     workoutId?: string;
     workoutIds?: string[];
-    summary?: EvidenceSummary;
   } | string,
 ): EvidenceView {
   if (typeof ev === "string" || !ev) return { cards: [] };
   return {
-    summary: ev.summary,
     cards: cardsForEvidence(data.evidenceCards, ev),
   };
 }
 
-/** Card items for the deck: a summary stands alone; otherwise the workouts. */
-function evidenceItems(view?: EvidenceView): EvidenceCardItem[] {
-  if (!view) return [];
-  if (view.summary) return [{ kind: "summary", summary: view.summary }];
-  return view.cards.map((card) => ({
-    kind: "workout" as const,
-    card,
-  }));
-}
-
-/**
- * Ladder items: a ladder is a cumulative aggregate, so its evidence is
- * the summary card (tier crossed, total on record, crossing workout),
- * assembled from the result and the crossing workout's card.
- */
-function ladderItems(
-  result: LadderResult,
-  view?: EvidenceView,
-): EvidenceCardItem[] {
-  const summary = ladderEvidenceSummary(result, view?.cards[0]);
-  return summary
-    ? [{ kind: "summary", summary }]
-    : evidenceItems(view);
+/** The deck's cards for one badge's evidence view. */
+function evidenceItems(view?: EvidenceView): WorkoutCardData[] {
+  return view?.cards ?? [];
 }
 
 async function BadgeDetail({
@@ -326,28 +298,28 @@ function EarnedDate({ iso, timeZone = "UTC" }: { iso?: string; timeZone?: string
 }
 
 /**
- * Why you earned it: the evidence rendered as cards under a small
- * label (owner directives, 2026-12-27). Workout citations become
- * simplified workout cards; aggregate findings become a summary card
- * in the same shell. When any card renders, the evidence text line
- * does not — it only survives as the fallback for evidence no card
- * could be built for (e.g. the cited workout left the sync cache).
+ * Why you earned it: the evidence rendered as workout-post cards under
+ * a small label (owner directives, 2026-12-27). Every badge cites
+ * workouts and renders their posts; when any card renders, the
+ * evidence text line does not — it only survives as the fallback for
+ * evidence no card could be built for (the connection badges, or a
+ * cited workout that left the sync cache).
  */
 function WhyEarned({
   detail,
   username,
-  items,
+  cards,
 }: {
   detail?: string | null;
   username?: string;
-  items: EvidenceCardItem[];
+  cards: WorkoutCardData[];
 }) {
-  if (!detail && items.length === 0) return null;
+  if (!detail && cards.length === 0) return null;
   return (
     <section style={{ marginTop: 36 }}>
       <div className="detail-label">Why you earned it</div>
-      {items.length > 0 ? (
-        <EvidenceCards username={username} items={items} />
+      {cards.length > 0 ? (
+        <EvidenceCards username={username} cards={cards} />
       ) : detail ? (
         <p style={{ fontSize: 16, lineHeight: 1.6, maxWidth: "60ch" }}>
           {detail}
@@ -447,8 +419,9 @@ function LadderDetail({
   const tierEarned = viewIdx <= earnedIdx;
   const isTopTier = hasEarned && viewIdx === earnedIdx;
   // Holding the family's final tier, and looking at it: the one state
-  // that celebrates a step above the rest (owner directive,
-  // 2026-12-27) — gold ambient, a bigger entrance, a gold headline.
+  // that celebrates — one short firework volley around the hero on
+  // entry, and the plain white bold line below (owner directive,
+  // 2026-12-27; a gold-ambient treatment was rejected the same day).
   const topHeld =
     hasEarned && earnedIdx === family.tiers.length - 1 && viewIdx === earnedIdx;
   const explicitTier = Number.isInteger(parsed) && parsed >= 0 && parsed < family.tiers.length;
@@ -461,9 +434,17 @@ function LadderDetail({
     tier.value > 0 ? Math.min(1, Math.max(0, result.current / tier.value)) : 0;
 
   return (
-    <div style={{ marginTop: 28 }} className={topHeld ? "top-held" : undefined}>
-      <div className="detail-hero-img" style={{ display: "flex", justifyContent: "center" }}>
-        <HeroCoin src={image} alt={`${family.name} ${tier.label}`} earned={tierEarned} size={topHeld ? 232 : 208} material={family.id === "VOLUME" ? "sticker" : "metal"} shaped />
+    <div style={{ marginTop: 28 }}>
+      <div
+        className="detail-hero-img"
+        style={{
+          display: "flex",
+          justifyContent: "center",
+          position: topHeld ? "relative" : undefined,
+        }}
+      >
+        <HeroCoin src={image} alt={`${family.name} ${tier.label}`} earned={tierEarned} size={208} material={family.id === "VOLUME" ? "sticker" : "metal"} shaped />
+        {topHeld ? <TopTierFireworks /> : null}
       </div>
 
       <div className="detail-rise detail-rise-1" style={{ textAlign: "center", marginTop: 20 }}>
@@ -498,7 +479,7 @@ function LadderDetail({
           <WhyEarned
             detail={result.evidence?.detail}
             username={username}
-            items={ladderItems(result, evidence)}
+            cards={evidenceItems(evidence)}
           />
         ) : null}
 
@@ -543,7 +524,7 @@ function LadderDetail({
           </section>
         ) : null}
         {topHeld ? (
-          <p className="top-held-line font-display">
+          <p className="top-held-line">
             You hold the top medal in this set.
           </p>
         ) : null}
@@ -642,7 +623,7 @@ function SingleDetail({
         <WhyEarned
           detail={result.evidence?.detail}
           username={username}
-          items={evidenceItems(evidence)}
+          cards={evidenceItems(evidence)}
         />
       </div>
       <Actions
@@ -700,7 +681,7 @@ function ExcavatedDetail({
         <EarnedDate iso={item.earnedAt} timeZone={timeZone} />
       </div>
       <div className="detail-rise detail-rise-2">
-        <WhyEarned detail={evidence} username={username} items={evidenceItems(evidenceCards)} />
+        <WhyEarned detail={evidence} username={username} cards={evidenceItems(evidenceCards)} />
       </div>
       {/* Excavated medals have no catalogue key the attach endpoint can
           resolve, so there is no Pin button here — Poster only. */}

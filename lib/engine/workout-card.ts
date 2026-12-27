@@ -1,31 +1,22 @@
 import type { HevyWorkout } from "../hevy/types";
 import { timeInZone, zonedParts } from "../tz";
-import { formatDay, unitLabel } from "./metrics";
+import { formatDay } from "./metrics";
 import { num, type PREvent } from "./pr";
-import type {
-  EvidenceSummary,
-  JudgeOutput,
-  LadderResult,
-} from "./judge";
+import type { JudgeOutput } from "./judge";
 
 /**
- * Evidence cards for the detail page's "Why you earned it" section.
- * Two card kinds share one shell (owner directives, 2026-12-27):
- *
- * - Workout cards: the evidence IS one or more real workouts, so each
- *   renders as a simplified Hevy-style post — lifter header (monogram
- *   initial; the API exposes no avatar), workout title, and a stats
- *   row (Time / Volume / Records, Hevy's own words, only what the
- *   payload carries). No exercise rows: the simplified card replaced
- *   the detailed post after the owner's device review.
- * - Summary cards: evidence whose essence is an aggregate finding (a
- *   lifetime total, a streak, a time-of-day pattern) states itself as
- *   an EvidenceSummary headline plus a few key facts, built at the
- *   judge site (singles, archaeology) or here for ladders.
- *
- * When a card renders, the old evidence text line does not — the card
- * carries the workout's title and date itself. The text line survives
- * only as the fallback for evidence no card could be built for.
+ * Evidence cards for the detail page's "Why you earned it" section
+ * (owner directives, 2026-12-27). Every earned badge's evidence renders
+ * as one or more simplified Hevy-style workout posts: lifter header
+ * (monogram initial; the API exposes no avatar) carrying the date, the
+ * workout title large, and a stats row (Time / Volume / Records, Hevy's
+ * own words, only what the payload carries). No exercise rows, and no
+ * descriptive headline: the card IS the cited workout's post. Ladder
+ * badges cite the workout that crossed the tier; aggregate findings
+ * cite the workout their judging rests on. The evidence text line
+ * survives only as the fallback for the rare badge no workout can be
+ * cited for (the connection badges) or a cited workout the sync cache
+ * no longer holds.
  *
  * Cards are built once per album load, for exactly the workouts some
  * badge's evidence cites, and keyed by workout id in AlbumData.
@@ -134,62 +125,4 @@ export function cardsForEvidence(
     .map((id) => cards[id])
     .filter((c): c is WorkoutCardData => Boolean(c))
     .sort((a, b) => a.startIso.localeCompare(b.startIso));
-}
-
-const fmt = (n: number) =>
-  (Math.round(n * 10) / 10).toLocaleString("en-US");
-
-/**
- * The summary card for an earned ladder tier. A ladder is a cumulative
- * aggregate by construction (a lifetime total, a streak, a best lift),
- * so its evidence states the aggregate: the tier crossed, the total
- * on record now, and the workout the crossing landed in (from its
- * workout card, when the history still holds it).
- */
-export function ladderEvidenceSummary(
-  result: LadderResult,
-  crossing?: WorkoutCardData,
-): EvidenceSummary | undefined {
-  const idx = result.earnedTierIndex;
-  if (idx < 0) return undefined;
-  const { family } = result;
-  const tier = family.tiers[idx];
-  const tierText = `${fmt(tier.value)} ${unitLabel(family.unit, tier.value)}`;
-  const currentText = `${fmt(result.current)} ${unitLabel(family.unit, result.current)}`;
-  const headline = (() => {
-    switch (family.metric) {
-      case "volumeKg":
-        return `Lifetime volume crossed ${tierText}`;
-      case "reps":
-        return `Lifetime reps crossed ${tierText}`;
-      case "sets":
-        return `Lifetime sets crossed ${tierText}`;
-      case "streakWeeks":
-        return `${tier.value} ${unitLabel("weeks", tier.value)} in a row`;
-      case "benchKg":
-      case "squatKg":
-      case "deadliftKg":
-        return `${family.name} best reached ${tierText}`;
-      case "clubKg":
-        return `Combined best reached ${tierText}`;
-      case "distinctExercises":
-        return `Tried ${fmt(tier.value)} different exercises`;
-      case "muscleGroups":
-        return `Covered ${fmt(tier.value)} muscle groups`;
-      default:
-        return `Reached ${tierText}`;
-    }
-  })();
-  return {
-    headline,
-    facts: [
-      { label: "On record", value: currentText },
-      ...(crossing
-        ? [
-            { label: "Crossing workout", value: crossing.title },
-            { label: "Date", value: crossing.dateLabel },
-          ]
-        : []),
-    ],
-  };
 }
